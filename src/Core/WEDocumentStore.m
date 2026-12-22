@@ -143,6 +143,10 @@ static NSInteger NewestFirst(id a, id b, void *context) {
         [[NSFileManager defaultManager] removeItemAtPath:[self folderOf:identifier] error:NULL];
 }
 
+- (NSString *)recoveryPathOfDocument:(NSString *)identifier {
+    return [[self folderOf:identifier] stringByAppendingPathComponent:@"recovery.plist"];
+}
+
 - (NSString *)versionsFolderOfDocument:(NSString *)identifier {
     return [[self folderOf:identifier] stringByAppendingPathComponent:@"versions"];
 }

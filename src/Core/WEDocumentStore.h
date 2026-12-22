@@ -34,6 +34,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setPosition:(NSInteger)position ofDocument:(NSString *)identifier;
 - (void)removeDocument:(NSString *)identifier;
 
+/// Where typing not yet saved is kept (WERecovery).
+- (NSString *)recoveryPathOfDocument:(NSString *)identifier;
 /// Where a save keeps the states it replaces.
 - (NSString *)versionsFolderOfDocument:(NSString *)identifier;
 /// The older states, newest first, and last the file as it was imported.

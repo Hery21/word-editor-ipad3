@@ -122,6 +122,7 @@ typedef BOOL (^WEStepBlock)(void); // returns NO when it could not be done
        view:(UITextView *)view {
     if (i == steps.count) {
         [report appendString:@"self test done\n"];
+        self.holdSaving = NO;
         [report writeToFile:[kFolder stringByAppendingPathComponent:@"selftest.txt"]
                  atomically:YES
                    encoding:NSUTF8StringEncoding

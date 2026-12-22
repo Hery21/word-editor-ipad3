@@ -2,6 +2,7 @@
 
 #import "WEEditSession.h"
 #import "WEFindBar.h"
+#import "WERecovery.h"
 #import "WEScrollMeter.h"
 #import "WESelfTest.h"
 #import "WEVersionsViewController.h"
@@ -118,6 +119,9 @@ static const NSUInteger kFirstBlocks = 80;
     dispatch_set_target_queue(_building,
                               dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0));
     dispatch_async(_building, ^{
+        // Typing that did not reach the file last time goes into it first.
+        WERecover(path, [self->_store recoveryPathOfDocument:self->_document.identifier],
+                  [self->_store versionsFolderOfDocument:self->_document.identifier]);
         NSString *why = nil;
         NSData *data = [NSData dataWithContentsOfFile:path];
         WEDocument *document = data ? [WEDocument documentWithData:data message:&why] : nil;

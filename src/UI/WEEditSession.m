@@ -1,6 +1,7 @@
 #import "WEEditSession.h"
 
 #import "WEEditor.h"
+#import "WERecovery.h"
 #import "WESaver.h"
 #import "WETextMap.h"
 
@@ -25,6 +26,8 @@ static NSInteger sCopiedAt;
     BOOL _rendering;
     dispatch_queue_t _saving;
     NSUInteger _saved; // the editor's change count that is on disk
+    NSArray *_onDisk;  // the paragraphs of the file as it is now, and its stamp
+    NSString *_stamp;
     BOOL _keptVersion;
     NSTimeInterval _lastSave;
 }
@@ -44,6 +47,8 @@ static NSInteger sCopiedAt;
         _store = store;
         _identifier = [identifier copy];
         _editor = [[WEEditor alloc] initWithParagraphs:document.paragraphs];
+        _onDisk = document.paragraphs;
+        _stamp = WEFileStamp(data);
         _map = [[WETextMap alloc] init];
         _mirror = [NSMutableString string];
         _saving = dispatch_queue_create("we.save", DISPATCH_QUEUE_SERIAL);
@@ -173,7 +178,20 @@ static NSInteger sCopiedAt;
 
 #pragma mark - From screen to paragraphs
 
+/// Puts what is not yet in the file where it survives the app being closed.
+- (void)keepRecovery {
+    if (self.holdSaving)
+        return;
+    NSString *path = [_store recoveryPathOfDocument:_identifier];
+    NSData *recovery = WERecoveryData(_stamp, _onDisk, _editor.paragraphs);
+    if (recovery)
+        [recovery writeToFile:path atomically:YES];
+    else
+        [[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
+}
+
 - (void)changed {
+    [self keepRecovery];
     [self.delegate sessionChanged];
     [self.delegate sessionUnsaved:YES];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(saveNow) object:nil];
@@ -441,9 +459,13 @@ static NSInteger sCopiedAt;
              atomically:YES
                encoding:NSUTF8StringEncoding
                   error:NULL];
+        NSString *stamp = saved ? WEFileStamp([NSData dataWithContentsOfFile:path]) : nil;
         dispatch_async(dispatch_get_main_queue(), ^{
             if (saved) {
                 self->_saved = changes;
+                self->_onDisk = paragraphs;
+                self->_stamp = stamp;
+                [self keepRecovery];
                 [self->_store touchDocument:self->_identifier];
                 if (self->_editor.changes == changes)
                     [self.delegate sessionUnsaved:NO];
