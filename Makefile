@@ -6,6 +6,7 @@ include $(THEOS)/makefiles/common.mk
 APPLICATION_NAME = WordEditor
 WordEditor_FILES = $(wildcard src/UI/*.m src/Core/*.m)
 WordEditor_FRAMEWORKS = UIKit
+WordEditor_LIBRARIES = z
 WordEditor_RESOURCE_DIRS = Resources
 WordEditor_CFLAGS = -fobjc-arc -Isrc/Core -Wall -Werror
 
