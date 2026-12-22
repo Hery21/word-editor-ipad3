@@ -28,6 +28,7 @@ Built and installed (branch `wip/phase-4`). The self test on the iPad passes; **
 
 Newest first.
 
+- **Dec 23 2026:** second self test, 33 of 33: Return and joining 25 to 35 ms (from about 270 ms), undoing 29 steps 3.3 s (from 8.4 s). **Inside a list they are still about 0.5 s**, because the numbers are counted again; to improve if felt.
 - **Dec 23 2026:** 4.1 to 4.9 built. `WEEditor` and `WETextMap` (Core, tested): the paragraphs are the truth and the screen mirrors them (D20). Self test on the iPad 3 with the 1,485-block document: 33 of 33 steps pass, typing 16 to 40 ms, Return and joining about 270 ms (then changed to skip needless list recounting), undoing or redoing 29 steps 8 s, saving 2.3 s. The saved copy opens in LibreOffice and passes `wecheck`; it differs from the original only by the test's typing and the list numbers that moved.
 
 ## Differences from the plan, and known limits
