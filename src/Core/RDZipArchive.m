@@ -32,6 +32,7 @@ static BOOL ReadU32(NSData *data, NSUInteger offset, uint32_t *value) {
   @public
     uint16_t flags, method, modTime, modDate;
     uint32_t crc, compressedSize, uncompressedSize, localHeaderOffset;
+    NSUInteger centralOffset, centralLength; ///< where its central directory record is
 }
 @end
 @implementation RDZipEntry
@@ -124,6 +125,8 @@ static BOOL ReadU32(NSData *data, NSUInteger offset, uint32_t *value) {
         NSString *name = [[NSString alloc] initWithData:nameBytes encoding:NSUTF8StringEncoding]
                              ?: [[NSString alloc] initWithData:nameBytes
                                                       encoding:NSISOLatin1StringEncoding];
+        entry->centralOffset = position;
+        entry->centralLength = 46 + (NSUInteger)nameLength + extraLength + commentLength;
         [names addObject:name];
         [entries setObject:entry forKey:name];
         position += 46 + nameLength + extraLength + commentLength;
@@ -288,6 +291,24 @@ static BOOL IsSafeEntryName(NSString *name) {
         info->uncompressedSize = entry->uncompressedSize;
     }
     return [_data subdataWithRange:range];
+}
+
+- (NSData *)centralRecordForEntry:(NSString *)name error:(NSError **)error {
+    RDZipEntry *entry = [_entries objectForKey:name];
+    NSError *failure = nil;
+    if (!entry) {
+        failure = ZipError(RDZipErrorEntryNotFound,
+                           [NSString stringWithFormat:@"No entry named %@", name]);
+    } else if (entry->centralOffset > _data.length ||
+               _data.length - entry->centralOffset < entry->centralLength) {
+        failure = ZipError(RDZipErrorTruncated, @"Truncated zip file");
+    }
+    if (failure) {
+        if (error)
+            *error = failure;
+        return nil;
+    }
+    return [_data subdataWithRange:NSMakeRange(entry->centralOffset, entry->centralLength)];
 }
 
 - (NSData *)readEntry:(RDZipEntry *)entry error:(NSError **)error {
