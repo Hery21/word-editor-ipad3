@@ -1,13 +1,13 @@
 # The plan: our own Word editor for the iPad 3
 
-Written Dec 22 2026. This is the **single source of truth** for what we build, why, and in what order.
+Written Dec 22 2026. This is the **single source of truth** for what we build, why, and in what order. Where we are is tracked in [PROGRESS.md](PROGRESS.md).
 
 **How to use this file**
 
 | You want | Read |
 |---|---|
 | What we are doing, in one minute | Section 1 |
-| Where we are right now | Section 2 |
+| Where we are right now | [PROGRESS.md](PROGRESS.md) |
 | Why something is the way it is | Section 4 (decisions, numbered D1, D2...) |
 | How it works inside | Sections 5 to 7 |
 | What to do next | Section 8 (phases, tasks numbered 0.1, 0.2...) |
@@ -38,26 +38,24 @@ Labels used throughout: **Tested** = we ran it and saw it. **Decided** = a choic
 
 ---
 
-## 2. Status
+## 2. The phases at a glance
 
-Update this table at the end of every working session.
+The state of each phase is in [PROGRESS.md](PROGRESS.md), not here.
 
-| Phase | What you get | Size | State |
-|---|---|---|---|
-| 0. Setup and speed test | Proof that typing in a long document is fast enough | S | **In progress**: app installed, waiting for the iPad run |
-| 1. Safe file core | Open and save without damage (PC only) | M | Not started |
-| 2. Document model | Text, styles and lists understood (PC only) | L | Not started |
-| 3. Viewer app | Read your documents on the iPad | M | Not started |
-| 4. Text editing | Type, undo, autosave | L | Not started |
-| 5. Formatting | Bold, styles, lists, links, pictures, new documents | L | Not started |
-| 6. Hardening | **Version 1.0, safe for daily use** | M | Not started |
-| 7. Pages and PDF | Page preview, PDF export, printing, margins | M | Not started |
-| 8. Tables | Edit and insert tables | L | Not started |
-| 9. Optional extras | Comments, tracked changes, headers, footnotes | L | Only if wanted |
+| Phase | What you get | Size |
+|---|---|---|
+| 0. Setup and speed test | Proof that typing in a long document is fast enough | S |
+| 1. Safe file core | Open and save without damage (PC only) | M |
+| 2. Document model | Text, styles and lists understood (PC only) | L |
+| 3. Viewer app | Read your documents on the iPad | M |
+| 4. Text editing | Type, undo, autosave | L |
+| 5. Formatting | Bold, styles, lists, links, pictures, new documents | L |
+| 6. Hardening | **Version 1.0, safe for daily use** | M |
+| 7. Pages and PDF | Page preview, PDF export, printing, margins | M |
+| 8. Tables | Edit and insert tables | L |
+| 9. Optional extras | Comments, tracked changes, headers, footnotes | L |
 
 Size compares the phases with each other. It is not a time estimate.
-
-**Done so far:** both Word versions analysed, and the central idea tested on two real documents (section 6.4). Phase 0: repo, test runner, our own undo (tested on the PC) and the speed test app.
 
 ---
 
@@ -320,7 +318,7 @@ Every phase lists: the goal, the tasks, **what you do**, and **done when**. Do n
 | 0.2 | First test green on the PC. Empty app installs and opens on the iPad |
 | 0.3 | Speed-test app: generated text shaped like the sample document (1,500 paragraphs, 14,000 looks) in an editable `UITextView` using our own `NSTextStorage`. It logs open time, time per keystroke at the start, middle and end, scrolling stalls and memory |
 | 0.4 | Undo test in the same app: our own undo with typing, autocorrect, an Asian keyboard, dictation, paste and bold |
-| 0.5 | Write the results here and choose A, B or C |
+| 0.5 | Write the results in `progress/phase-0.md` and choose A, B or C |
 
 | Choice | When | Meaning |
 |---|---|---|
@@ -330,8 +328,8 @@ Every phase lists: the goal, the tasks, **what you do**, and **done when**. Do n
 
 **Targets:** key press to screen under 50 ms, first text under 3 s, no freeze over 0.25 s, memory under 200 MB.
 
-**You do:** re-run Carbon if needed, open the app, tap Run, type for a minute, say how it felt.
-**Done when:** the numbers are in this file and A, B or C is chosen.
+**You do:** re-run Carbon if needed, open the app, wait for the automatic part, type for a minute, say how it felt.
+**Done when:** the numbers are in `progress/phase-0.md` and A, B or C is chosen.
 
 ### Phase 1: Safe file core (M, PC only)
 
@@ -544,7 +542,7 @@ When reporting, always separate **"tested on the PC"** from **"seen working on t
 4. WordCraft (MIT or Apache-2.0) may be used as a reference. If we copy any code, record it and its licence. **Do not contribute our work back**: their rules exclude anyone who has read Word's install.
 5. The user runs anything with `sudo` and types their own passwords.
 6. Push or publish only when asked.
-7. End every session by updating section 2 here and "Where we are" in `CLAUDE.md`.
+7. End every session by updating `PROGRESS.md` and the current phase's file.
 
 **Answered:** the owner can open test files in real Word (Dec 22 2026).
 
