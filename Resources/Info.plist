@@ -26,6 +26,55 @@
 	<true/>
 	<key>MinimumOSVersion</key>
 	<string>9.0</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Fonts/Carlito-Regular.ttf</string>
+		<string>Fonts/Carlito-Bold.ttf</string>
+		<string>Fonts/Carlito-Italic.ttf</string>
+		<string>Fonts/Carlito-BoldItalic.ttf</string>
+		<string>Fonts/Caladea-Regular.ttf</string>
+		<string>Fonts/Caladea-Bold.ttf</string>
+		<string>Fonts/Caladea-Italic.ttf</string>
+		<string>Fonts/Caladea-BoldItalic.ttf</string>
+	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Word document</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>org.openxmlformats.wordprocessingml.document</string>
+				<string>com.microsoft.word.openxmlformats.wordprocessingml.document</string>
+			</array>
+		</dict>
+	</array>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>org.openxmlformats.wordprocessingml.document</string>
+			<key>UTTypeDescription</key>
+			<string>Word document</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>docx</string>
+				</array>
+				<key>public.mime-type</key>
+				<string>application/vnd.openxmlformats-officedocument.wordprocessingml.document</string>
+			</dict>
+		</dict>
+	</array>
 	<key>UIDeviceFamily</key>
 	<array>
 		<integer>2</integer>

@@ -1,10 +1,12 @@
 #import "WEAppDelegate.h"
-#import "WESpeedTestViewController.h"
+#import "WEDocumentsViewController.h"
 #ifdef DEVICE_TESTS
 #import "RDTest.h"
 #endif
 
-@implementation WEAppDelegate
+@implementation WEAppDelegate {
+    WEDocumentsViewController *_documents;
+}
 
 - (BOOL)application:(UIApplication *)application
     didFinishLaunchingWithOptions:(NSDictionary *)options {
@@ -12,10 +14,26 @@
 #ifdef DEVICE_TESTS
     self.window.rootViewController = [self testReport];
 #else
-    self.window.rootViewController = [[UINavigationController alloc]
-        initWithRootViewController:[[WESpeedTestViewController alloc] init]];
+    NSString *documents =
+        NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+    _documents =
+        [[WEDocumentsViewController alloc] initWithStore:[WEDocumentStore storeAtPath:documents]];
+    self.window.rootViewController =
+        [[UINavigationController alloc] initWithRootViewController:_documents];
 #endif
     [self.window makeKeyAndVisible];
+    return YES;
+}
+
+/// "Open in Word Editor" from another app: iOS leaves a copy that is ours to remove.
+- (BOOL)application:(UIApplication *)application
+            openURL:(NSURL *)url
+            options:(NSDictionary<NSString *, id> *)options {
+    if (!url.isFileURL || !_documents)
+        return NO;
+    [(UINavigationController *)self.window.rootViewController popToRootViewControllerAnimated:NO];
+    [_documents importFile:url.path];
+    [[NSFileManager defaultManager] removeItemAtURL:url error:NULL];
     return YES;
 }
 

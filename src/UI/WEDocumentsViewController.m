@@ -1,0 +1,150 @@
+#import "WEDocumentsViewController.h"
+
+#import "WEReaderViewController.h"
+
+/// Where push-doc.sh puts files over USB (PLAN.md 6.6).
+static NSString *const kInbox = @"/var/mobile/Media/WordEditor/Inbox";
+
+@implementation WEDocumentsViewController {
+    WEDocumentStore *_store;
+    NSArray<WEStoredDocument *> *_documents;
+}
+
+- (instancetype)initWithStore:(WEDocumentStore *)store {
+    self = [super initWithStyle:UITableViewStylePlain];
+    if (self) {
+        _store = store;
+        self.title = @"Documents";
+    }
+    return self;
+}
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    [[NSFileManager defaultManager] createDirectoryAtPath:kInbox
+                              withIntermediateDirectories:YES
+                                               attributes:nil
+                                                    error:NULL];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(takeInbox)
+                                                 name:UIApplicationDidBecomeActiveNotification
+                                               object:nil];
+    self.tableView.tableFooterView = [[UIView alloc] init];
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    [self takeInbox];
+}
+
+- (void)takeInbox {
+    NSArray<NSString *> *refused = [_store importFolder:kInbox];
+    [self reload];
+    if (refused.count)
+        [self say:[refused componentsJoinedByString:@"\n"]];
+}
+
+- (void)importFile:(NSString *)path {
+    NSString *why = nil;
+    if (![_store importFile:path message:&why])
+        [self say:why];
+    [self reload];
+}
+
+- (void)say:(NSString *)message {
+    UIAlertController *alert =
+        [UIAlertController alertControllerWithTitle:@"Not opened"
+                                            message:message
+                                     preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"OK"
+                                              style:UIAlertActionStyleDefault
+                                            handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)reload {
+    _documents = [_store documents];
+    [self.tableView reloadData];
+}
+
+- (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section {
+    return _documents.count;
+}
+
+- (NSString *)tableView:(UITableView *)table titleForFooterInSection:(NSInteger)section {
+    return _documents.count ? nil
+                            : @"No documents yet. Send one from the PC with push-doc.sh, or use "
+                              @"\"Open in Word Editor\" in Mail or Files.";
+}
+
+- (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)path {
+    UITableViewCell *cell =
+        [table dequeueReusableCellWithIdentifier:@"document"]
+            ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
+                                      reuseIdentifier:@"document"];
+    WEStoredDocument *document = _documents[path.row];
+    cell.textLabel.text = document.title;
+    cell.detailTextLabel.text = [NSDateFormatter localizedStringFromDate:document.date
+                                                               dateStyle:NSDateFormatterMediumStyle
+                                                               timeStyle:NSDateFormatterShortStyle];
+    cell.accessoryType = UITableViewCellAccessoryDetailButton;
+    return cell;
+}
+
+- (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)path {
+    [table deselectRowAtIndexPath:path animated:YES];
+    WEReaderViewController *reader =
+        [[WEReaderViewController alloc] initWithStore:_store document:_documents[path.row]];
+    [self.navigationController pushViewController:reader animated:YES];
+}
+
+/// The (i) button renames.
+- (void)tableView:(UITableView *)table
+    accessoryButtonTappedForRowWithIndexPath:(NSIndexPath *)path {
+    WEStoredDocument *document = _documents[path.row];
+    UIAlertController *alert =
+        [UIAlertController alertControllerWithTitle:@"Rename"
+                                            message:nil
+                                     preferredStyle:UIAlertControllerStyleAlert];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.text = document.title;
+        field.clearButtonMode = UITextFieldViewModeAlways;
+    }];
+    __weak UIAlertController *weakAlert = alert;
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel"
+                                              style:UIAlertActionStyleCancel
+                                            handler:nil]];
+    [alert addAction:[UIAlertAction
+                         actionWithTitle:@"Rename"
+                                   style:UIAlertActionStyleDefault
+                                 handler:^(UIAlertAction *action) {
+                                     NSString *title = weakAlert.textFields.firstObject.text;
+                                     if (title.length)
+                                         [self->_store renameDocument:document.identifier to:title];
+                                     [self reload];
+                                 }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+/// Swipe to delete, with a question first: the copy in the app is gone for good.
+- (void)tableView:(UITableView *)table
+    commitEditingStyle:(UITableViewCellEditingStyle)style
+     forRowAtIndexPath:(NSIndexPath *)path {
+    WEStoredDocument *document = _documents[path.row];
+    UIAlertController *alert = [UIAlertController
+        alertControllerWithTitle:[NSString stringWithFormat:@"Delete \"%@\"?", document.title]
+                         message:@"Word Editor's copy and its original will be removed."
+                  preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel"
+                                              style:UIAlertActionStyleCancel
+                                            handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Delete"
+                                              style:UIAlertActionStyleDestructive
+                                            handler:^(UIAlertAction *action) {
+                                                [self->_store removeDocument:document.identifier];
+                                                [self reload];
+                                            }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+@end
