@@ -25,7 +25,7 @@ Plug in the iPad, and run Carbon again if it was rebooted.
   - The share button: **Older versions** brings back the earlier text; **Send to PC**, then `./pull-docs.sh`
   - Search while editing: **Replace** and **All**
 
-- [ ] **Formatting (Phase 5).** On a new document (the **+** button), tap **Edit** and use the bar above the keyboard:
+- [x] **Formatting (Phase 5)** (Dec 23 2026: looks right). On a new document (the **+** button), tap **Edit** and use the bar above the keyboard:
   - Bold, italic, underline on selected text, and switched on before typing
   - Style, font, size, colour; alignment and spacing
   - Bulleted and numbered lists, level in and out, start again at 1

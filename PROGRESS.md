@@ -18,7 +18,7 @@
 | 2. Document model | Built; waiting for the real Word check | 8 of 8 | [phase-2](progress/phase-2.md) |
 | 3. Viewer app | Working on the iPad; a few things unseen | 3 of 8 | [phase-3](progress/phase-3.md) |
 | 4. Text editing | Works on the iPad; four things untried | 5 of 9 | [phase-4](progress/phase-4.md) |
-| 5. Formatting | Installed, not yet used by hand | 0 of 9 | [phase-5](progress/phase-5.md) |
+| 5. Formatting | Works on the iPad; shortcuts untried | 8 of 9 | [phase-5](progress/phase-5.md) |
 | 6. Hardening, **version 1.0** | Two tasks begun | 0 of 7 | [phase-6](progress/phase-6.md) |
 | 7. Pages and PDF | Not started | 0 of 4 | [phase-7](progress/phase-7.md) |
 | 8. Tables | Not started | 0 of 3 | [phase-8](progress/phase-8.md) |
