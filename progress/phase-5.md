@@ -27,6 +27,7 @@ Built and installed (branch `wip/phase-5`). The logic is tested on the PC and a 
 
 Newest first.
 
+- **Dec 23 2026:** self test on the iPad with formatting, lists, a link, a picture, resizing and clearing: 47 of 47. The copy saved there passes `wecheck` and opens in LibreOffice.
 - **Dec 23 2026:** 5.1 to 5.9 built. Core: `WEFormat` (formatting over the editor), `WEParts` (links, pictures, list definitions, the blank document), several parts per save and in the recovery file; 183 tests. `wecheck -f` writes `features.docx`, which LibreOffice shows with every feature. UI: a bar above the keyboard with menus, pictures from Photos, a + button for new documents, Command-B, I, U, Z, F.
 
 ## Known limits
