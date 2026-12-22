@@ -21,6 +21,27 @@ static int IsSomeDocument(const uint8_t *b, const WEXMLToken *t) {
     return t->nameLength == n || b[t->nameStart + t->nameLength - n - 1] == ':';
 }
 
+/// True when an <?xml ...?> declaration names an encoding that is not UTF-8.
+static int DeclaresOtherEncoding(const uint8_t *b, const WEXMLToken *t) {
+    static const char key[] = "encoding", utf8[] = "utf-8";
+    size_t p = t->contentStart, end = p + t->contentLength;
+    if (t->contentLength < 4 || memcmp(b + p, "xml", 3) != 0 || b[p + 3] > ' ')
+        return 0;
+    while (p + sizeof key - 1 <= end && memcmp(b + p, key, sizeof key - 1) != 0)
+        p++;
+    if (p + sizeof key - 1 > end)
+        return 0;
+    while (p < end && b[p] != '"' && b[p] != '\'')
+        p++;
+    if (end - p < sizeof utf8 + 1) // quote, five letters, quote
+        return 1;
+    uint8_t quote = b[p++];
+    for (size_t i = 0; i < sizeof utf8 - 1; i++, p++)
+        if ((b[p] >= 'A' && b[p] <= 'Z' ? b[p] + 32 : b[p]) != utf8[i])
+            return 1;
+    return b[p] != quote;
+}
+
 static WEBlockKind KindOf(const uint8_t *b, const WEXMLToken *t) {
     static const char *const markers[] = {
         "w:bookmarkStart",    "w:bookmarkEnd",      "w:commentRangeStart", "w:commentRangeEnd",
@@ -104,6 +125,10 @@ WEBlockIndexStatus WEBlockIndexBuild(WEBlockIndex *index, const uint8_t *bytes, 
         }
         if (status != WEBlockIndexOK)
             continue;
+        if (kind == WEXMLTokenInstruction && DeclaresOtherEncoding(bytes, &t)) {
+            status = WEBlockIndexOtherEncoding;
+            continue;
+        }
         if (kind == WEXMLTokenStartTag && t.depth == 0) {
             if (!NameIs(bytes, &t, "w:document"))
                 status = IsSomeDocument(bytes, &t) ? WEBlockIndexUnusualPrefix

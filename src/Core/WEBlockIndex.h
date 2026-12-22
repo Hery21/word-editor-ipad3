@@ -32,6 +32,7 @@ typedef enum {
     WEBlockIndexUnusualPrefix, ///< a document, but not written as w: bound to Transitional
     WEBlockIndexStrict,        ///< the Strict form of the format
     WEBlockIndexOutOfMemory,
+    WEBlockIndexOtherEncoding, ///< declares an encoding other than UTF-8
 } WEBlockIndexStatus;
 
 typedef struct {

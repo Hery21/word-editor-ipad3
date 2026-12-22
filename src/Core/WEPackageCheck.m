@@ -486,6 +486,9 @@ static int Check(const WEPackageSource *source, WEPackageResult *result,
     case WEBlockIndexUnusualPrefix:
         result->readOnlyReasons |= WEReadOnlyUnusualPrefix;
         break;
+    case WEBlockIndexOtherEncoding:
+        result->readOnlyReasons |= WEReadOnlyEncoding;
+        break;
     case WEBlockIndexNotADocument:
         return Refuse(result, WEPackageRefusalNotWordDocument, NULL);
     case WEBlockIndexOutOfMemory:

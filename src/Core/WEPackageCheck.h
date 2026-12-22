@@ -40,6 +40,7 @@ enum {
     WEReadOnlyWriteProtected = 1 << 4, ///< w:writeProtection, a password to modify
     WEReadOnlyStrict = 1 << 5,
     WEReadOnlyUnusualPrefix = 1 << 6,
+    WEReadOnlyEncoding = 1 << 7, ///< the main part declares an encoding other than UTF-8
 };
 
 typedef struct {
