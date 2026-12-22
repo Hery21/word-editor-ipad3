@@ -1,0 +1,67 @@
+===== make format-check =====
+exit: 0
+===== make test-core =====
+./build/core-tests
+ok   assertionsPassOnEqualValues
+ok   sampleTextHasTheShapeOfTheLongDocument
+ok   sampleTextRunsCoverTheTextAndNeighboursDiffer
+ok   timingsWithNoSamplesAreZero
+ok   timingsPercentileUsesNearestRankWhateverTheOrder
+ok   timingsSummaryIsInMilliseconds
+ok   undoOnAnEmptyLogDoesNothing
+ok   undoAndRedoOfAReplacement
+ok   undoOfTypingGoesWordByWord
+ok   undoTreatsTypingInTwoPlacesAsTwoSteps
+ok   undoGroupsRepeatedBackspaces
+ok   undoGroupsACorrectionWithTheTypingItCorrects
+ok   undoOfBackspacingPastTheTypedTextRestoresTheOldText
+ok   undoRestoresAttributes
+ok   undoKeepsFormattingApartFromTheTypingAroundIt
+ok   aNewChangeClearsRedoAndStartsItsOwnStep
+ok   recordingWhatDidNotChangeAddsNoStep
+ok   undoLogSurvivesRandomEditing
+ok   undoDoesNotRecordItsOwnChanges
+19 tests, 0 failed
+exit: 0
+===== make =====
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/System/Library/Frameworks//QuartzCore.framework/QuartzCore.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/System/Library/Frameworks//CoreText.framework/CoreText.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/System/Library/Frameworks//CoreGraphics.framework/CoreGraphics.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/libextension.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/System/Library/PrivateFrameworks/UIFoundation.framework/UIFoundation.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libcache.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libcommonCrypto.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libcompiler_rt.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libcopyfile.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libcorecrypto.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libdispatch.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libdyld.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libkeymgr.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/liblaunch.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libmacho.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libremovefile.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_asl.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_blocks.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_c.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_configuration.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_containermanager.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_coreservices.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_coretls.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_dnssd.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_info.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_kernel.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_m.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_malloc.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_network.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_networkextension.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_notify.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_platform.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_pthread.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_sandbox.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libsystem_trace.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libunwind.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libvminterpose.tbd) built for iOS Simulator
+ld: warning: building for iOS, but linking in .tbd file (/home/hery21/theos/sdks/iPhoneOS9.3.sdk/usr/lib/system/libxpc.tbd) built for iOS Simulator
+[0;34m==> [1;39mGenerating debug symbols for WordEditor…[m
+[0;34m==> [1;39mSigning WordEditor…[m
+exit: 0
