@@ -2,8 +2,7 @@
 
 #include <string.h>
 
-/// The entry `name`, or one that differs only in case: part names are case-insensitive.
-static NSString *EntryNamed(RDZipArchive *archive, NSString *name) {
+NSString *WEPackageEntryName(RDZipArchive *archive, NSString *name) {
     if ([archive hasEntry:name])
         return name;
     for (NSString *entry in archive.entryNames)
@@ -20,7 +19,7 @@ static int ReadEntry(void *context, const char *name, const uint8_t **bytes, siz
     NSString *wanted = [NSString stringWithUTF8String:name];
     if (!wanted)
         return -1;
-    NSString *entry = EntryNamed(archive, wanted);
+    NSString *entry = WEPackageEntryName(archive, wanted);
     if (!entry)
         return 0;
     NSData *data = [archive dataForEntry:entry error:NULL];

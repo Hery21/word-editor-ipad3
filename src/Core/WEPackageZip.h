@@ -7,6 +7,10 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// The archive's entry `name`, or one that differs only in case: part names are case-insensitive.
+/// nil when there is none.
+NSString *_Nullable WEPackageEntryName(RDZipArchive *archive, NSString *name);
+
 /// Always fills `result`; call WEPackageResultFree afterwards. Returns the open archive when the
 /// file was not refused, so the caller can read `result->mainPart`, which `result->blocks` indexes.
 RDZipArchive *_Nullable WEPackageCheckData(NSData *data, WEPackageResult *result);
