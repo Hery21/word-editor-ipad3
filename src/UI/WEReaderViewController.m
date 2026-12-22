@@ -242,6 +242,26 @@ static const NSUInteger kFirstBlocks = 80;
                    });
 }
 
+/// Part of the self test: the keyboard comes up as if the middle of the screen had been tapped,
+/// and what that did to the place is noted.
+- (void)tryATap {
+    CGFloat before = _textView.contentOffset.y;
+    [_textView aimAt:CGPointMake(200, before + 200)];
+    [_textView becomeFirstResponder];
+    dispatch_after(
+        dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.2 * NSEC_PER_SEC)), dispatch_get_main_queue(),
+        ^{
+            CGRect cursor =
+                [self->_textView caretRectForPosition:self->_textView.selectedTextRange.end];
+            [[NSString stringWithFormat:@"tap: was at %.0f, now at %.0f, cursor at %.0f\n", before,
+                                        self->_textView.contentOffset.y, CGRectGetMinY(cursor)]
+                writeToFile:@"/var/mobile/Media/WordEditor/tap.txt"
+                 atomically:YES
+                   encoding:NSUTF8StringEncoding
+                      error:NULL];
+        });
+}
+
 /// Puts the text back where it was, now and again after UITextView has had its say.
 - (void)keepPlace:(CGPoint)place {
     [_textView setContentOffset:place animated:NO];
@@ -416,6 +436,7 @@ static const NSUInteger kFirstBlocks = 80;
             if (![_meter runBenchmarkIfAsked] && !_readOnly && [_session runSelfTestIfAsked]) {
                 [self goToBlock:(NSInteger)_blockCount / 2]; // so that Edit has a place to keep
                 [self edit];
+                [self tryATap];
             }
         }
         return;
