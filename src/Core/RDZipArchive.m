@@ -30,7 +30,7 @@ static BOOL ReadU32(NSData *data, NSUInteger offset, uint32_t *value) {
 
 @interface RDZipEntry : NSObject {
   @public
-    uint16_t flags, method;
+    uint16_t flags, method, modTime, modDate;
     uint32_t crc, compressedSize, uncompressedSize, localHeaderOffset;
 }
 @end
@@ -107,6 +107,8 @@ static BOOL ReadU32(NSData *data, NSUInteger offset, uint32_t *value) {
             return ZipError(RDZipErrorCorruptEntry, @"Bad central directory");
         if (!ReadU16(data, position + 8, &entry->flags) ||
             !ReadU16(data, position + 10, &entry->method) ||
+            !ReadU16(data, position + 12, &entry->modTime) ||
+            !ReadU16(data, position + 14, &entry->modDate) ||
             !ReadU32(data, position + 16, &entry->crc) ||
             !ReadU32(data, position + 20, &entry->compressedSize) ||
             !ReadU32(data, position + 24, &entry->uncompressedSize) ||
@@ -234,21 +236,65 @@ static BOOL IsSafeEntryName(NSString *name) {
     return YES;
 }
 
-- (NSData *)readEntry:(RDZipEntry *)entry error:(NSError **)error {
+/// Where the entry's stored bytes are: after its local header, and inside the archive.
+- (BOOL)storedRangeOfEntry:(RDZipEntry *)entry range:(NSRange *)range error:(NSError **)error {
     uint32_t signature;
     uint16_t nameLength, extraLength;
     if (!ReadU32(_data, entry->localHeaderOffset, &signature) || signature != 0x04034b50 ||
         !ReadU16(_data, entry->localHeaderOffset + 26, &nameLength) ||
         !ReadU16(_data, entry->localHeaderOffset + 28, &extraLength)) {
         *error = ZipError(RDZipErrorCorruptEntry, @"Bad local header");
-        return nil;
+        return NO;
     }
     uint64_t start = (uint64_t)entry->localHeaderOffset + 30 + nameLength + extraLength;
     if (start + entry->compressedSize > _data.length) {
         *error = ZipError(RDZipErrorTruncated, @"Truncated zip file");
+        return NO;
+    }
+    *range = NSMakeRange((NSUInteger)start, entry->compressedSize);
+    return YES;
+}
+
+- (NSData *)rawDataForEntry:(NSString *)name info:(RDZipEntryInfo *)info error:(NSError **)error {
+    RDZipEntry *entry = [_entries objectForKey:name];
+    NSError *failure = nil;
+    NSRange range = NSMakeRange(0, 0);
+    if (!entry) {
+        failure = ZipError(RDZipErrorEntryNotFound,
+                           [NSString stringWithFormat:@"No entry named %@", name]);
+    } else if (entry->flags & 1) {
+        failure = ZipError(RDZipErrorUnsupported, @"Encrypted entries are not supported");
+    } else if (entry->uncompressedSize > kMaxEntrySize || entry->compressedSize > kMaxEntrySize) {
+        failure = ZipError(RDZipErrorUnsupported, @"Entry is too large");
+    } else if (entry->method != 0 && entry->method != 8) {
+        failure = ZipError(RDZipErrorUnsupported, @"Unsupported compression method");
+    } else if (entry->method == 0 && entry->compressedSize != entry->uncompressedSize) {
+        failure = ZipError(RDZipErrorCorruptEntry, @"Size mismatch");
+    } else {
+        [self storedRangeOfEntry:entry range:&range error:&failure];
+    }
+    if (failure) {
+        if (error)
+            *error = failure;
         return nil;
     }
-    NSData *stored = [_data subdataWithRange:NSMakeRange((NSUInteger)start, entry->compressedSize)];
+    if (info) {
+        info->flags = entry->flags;
+        info->method = entry->method;
+        info->modTime = entry->modTime;
+        info->modDate = entry->modDate;
+        info->crc = entry->crc;
+        info->compressedSize = entry->compressedSize;
+        info->uncompressedSize = entry->uncompressedSize;
+    }
+    return [_data subdataWithRange:range];
+}
+
+- (NSData *)readEntry:(RDZipEntry *)entry error:(NSError **)error {
+    NSRange range;
+    if (![self storedRangeOfEntry:entry range:&range error:error])
+        return nil;
+    NSData *stored = [_data subdataWithRange:range];
     NSData *result = nil;
     if (entry->method == 0) {
         if (entry->compressedSize != entry->uncompressedSize) {
