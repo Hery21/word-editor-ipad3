@@ -89,6 +89,105 @@ typedef BOOL (^WEStepBlock)(void); // returns NO when it could not be done
                 return [self type:@"" at:NSMakeRange(at(0) - 1, 1) in:view];
             });
     }
+    NSUInteger plain = [self editableBlockFrom:total / 3 length:20 list:NO];
+    if (plain != NSNotFound) {
+        NSUInteger (^at)(NSUInteger) = ^(NSUInteger offset) {
+            return [self startOfBlock:plain] + offset;
+        };
+        NSArray<NSString *> *what = @[
+            @"bold", @"italic off and on", @"size and colour", @"style", @"centre and double space",
+            @"bullets", @"level in", @"numbers", @"leave the list", @"page break", @"link",
+            @"picture", @"smaller picture", @"clear formatting"
+        ];
+        void (^select)(void) = ^{
+            view.selectedRange = NSMakeRange(at(2), 6);
+        };
+        NSArray<WEStepBlock> *does = @[
+            ^{
+                select();
+                [self toggle:WEToggleBold];
+                return YES;
+            },
+            ^{
+                select();
+                [self toggle:WEToggleItalic];
+                [self toggle:WEToggleItalic];
+                return YES;
+            },
+            ^{
+                select();
+                [self setRun:@{
+                    @"w:sz" : @"<w:sz w:val=\"32\"/>",
+                    @"w:color" : @"<w:color w:val=\"C00000\"/>"
+                }];
+                return YES;
+            },
+            ^{
+                select();
+                [self setStyle:[self.styles paragraphStyleIds].firstObject];
+                return YES;
+            },
+            ^{
+                select();
+                [self setAlignment:@"center"];
+                [self setLineSpacing:480];
+                return YES;
+            },
+            ^{
+                select();
+                [self listWithBullets:YES restart:NO];
+                return YES;
+            },
+            ^{
+                view.selectedRange = NSMakeRange(at(2), 0);
+                [self changeListLevel:1];
+                return YES;
+            },
+            ^{
+                select();
+                [self listWithBullets:NO restart:NO];
+                return YES;
+            },
+            ^{
+                select();
+                [self leaveList];
+                return YES;
+            },
+            ^{
+                view.selectedRange = NSMakeRange(at(10), 0);
+                [self insertPageBreak];
+                return YES;
+            },
+            ^{
+                select();
+                [self linkTo:@"https://example.com/"];
+                return self.selectionHasLink;
+            },
+            ^{
+                view.selectedRange = NSMakeRange(at(1), 0);
+                UIGraphicsBeginImageContextWithOptions(CGSizeMake(200, 100), YES, 1);
+                [[UIColor orangeColor] setFill];
+                UIRectFill(CGRectMake(0, 0, 200, 100));
+                UIImage *picture = UIGraphicsGetImageFromCurrentImageContext();
+                UIGraphicsEndImageContext();
+                [self insertPicture:picture];
+                return YES;
+            },
+            ^{
+                view.selectedRange = NSMakeRange(at(1), 1);
+                BOOL picture = self.selectionIsPicture;
+                [self resizePicture:0.5];
+                return picture;
+            },
+            ^{
+                view.selectedRange = NSMakeRange(at(2), 8);
+                [self clearFormatting];
+                return YES;
+            }
+        ];
+        for (NSUInteger i = 0; i < what.count; i++)
+            step(what[i], does[i]);
+    }
     step(@"undo everything", ^{
         while (self.canUndo)
             [self undo];

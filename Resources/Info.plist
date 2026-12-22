@@ -75,6 +75,8 @@
 			</dict>
 		</dict>
 	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>To put a picture you choose into a document.</string>
 	<key>UIDeviceFamily</key>
 	<array>
 		<integer>2</integer>

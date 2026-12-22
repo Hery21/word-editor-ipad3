@@ -1,5 +1,6 @@
 #import "WEDocumentsViewController.h"
 
+#import "WEParts.h"
 #import "WEReaderViewController.h"
 
 /// Where push-doc.sh puts files over USB (PLAN.md 6.6).
@@ -30,6 +31,39 @@ static NSString *const kInbox = @"/var/mobile/Media/WordEditor/Inbox";
                                                  name:UIApplicationDidBecomeActiveNotification
                                                object:nil];
     self.tableView.tableFooterView = [[UIView alloc] init];
+    self.navigationItem.rightBarButtonItem =
+        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd
+                                                      target:self
+                                                      action:@selector(makeNew)];
+}
+
+/// A new, empty document (PLAN.md task 5.8).
+- (void)makeNew {
+    UIAlertController *alert =
+        [UIAlertController alertControllerWithTitle:@"New document"
+                                            message:nil
+                                     preferredStyle:UIAlertControllerStyleAlert];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder = @"Name";
+        field.autocapitalizationType = UITextAutocapitalizationTypeSentences;
+    }];
+    __weak UIAlertController *weakAlert = alert;
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel"
+                                              style:UIAlertActionStyleCancel
+                                            handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Create"
+                                              style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction *action) {
+                                                NSString *name =
+                                                    weakAlert.textFields.firstObject.text;
+                                                NSString *made = [self->_store
+                                                    addDocument:WEBlankDocument()
+                                                          title:name.length ? name : @"Untitled"];
+                                                if (!made)
+                                                    [self say:@"The document could not be made."];
+                                                [self reload];
+                                            }]];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)viewWillAppear:(BOOL)animated {

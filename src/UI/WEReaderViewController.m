@@ -2,6 +2,7 @@
 
 #import "WEEditSession.h"
 #import "WEFindBar.h"
+#import "WEFormatting.h"
 #import "WERecovery.h"
 #import "WEScrollMeter.h"
 #import "WESelfTest.h"
@@ -49,6 +50,7 @@ static const NSUInteger kLayoutSlice = 1500;
     WEStoredDocument *_document;
     WETextView *_textView;
     WEEditSession *_session;
+    WEFormatting *_formatting;
     BOOL _loaded; // every block is on screen
     NSUInteger _blockCount;
     NSString *_readOnly;
@@ -225,6 +227,11 @@ static const NSUInteger kFirstBlocks = 80;
 /// here would mean choosing a cursor position, and the screen follows the cursor.
 - (void)edit {
     CGPoint place = _textView.contentOffset;
+    if (!_formatting)
+        _formatting = [[WEFormatting alloc] initWithSession:_session
+                                                  presenter:self
+                                                      width:self.view.bounds.size.width];
+    _textView.inputAccessoryView = _formatting.bar;
     _textView.editable = YES;
     [_findBar setReplacing:YES];
     [self placeText];
@@ -288,6 +295,7 @@ static const NSUInteger kFirstBlocks = 80;
 - (void)done {
     [_textView resignFirstResponder];
     _textView.editable = NO;
+    _textView.inputAccessoryView = nil;
     [_findBar setReplacing:NO];
     [self placeText];
     [self buttons];
@@ -310,6 +318,38 @@ static const NSUInteger kFirstBlocks = 80;
         [buttons[2] setEnabled:_session.canUndo];
         [buttons[1] setEnabled:_session.canRedo];
     }
+}
+
+// Shortcuts for a hardware keyboard.
+- (NSArray<UIKeyCommand *> *)keyCommands {
+    NSArray *keys = @[
+        @[ @"b", @(UIKeyModifierCommand), @"bold" ], @[ @"i", @(UIKeyModifierCommand), @"italic" ],
+        @[ @"u", @(UIKeyModifierCommand), @"underline" ],
+        @[ @"z", @(UIKeyModifierCommand), @"undo" ],
+        @[ @"z", @(UIKeyModifierCommand | UIKeyModifierShift), @"redo" ],
+        @[ @"f", @(UIKeyModifierCommand), @"find" ]
+    ];
+    NSMutableArray *commands = [NSMutableArray array];
+    for (NSArray *key in keys)
+        [commands addObject:[UIKeyCommand keyCommandWithInput:key[0]
+                                                modifierFlags:[key[1] integerValue]
+                                                       action:NSSelectorFromString(key[2])]];
+    return commands;
+}
+
+- (void)bold {
+    if (_textView.editable)
+        [_session toggle:WEToggleBold];
+}
+
+- (void)italic {
+    if (_textView.editable)
+        [_session toggle:WEToggleItalic];
+}
+
+- (void)underline {
+    if (_textView.editable)
+        [_session toggle:WEToggleUnderline];
 }
 
 - (void)sessionUnsaved:(BOOL)unsaved {

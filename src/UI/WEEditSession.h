@@ -3,6 +3,7 @@
 #import <UIKit/UIKit.h>
 
 #import "WEDocumentStore.h"
+#import "WEFormat.h"
 #import "WETextBuilder.h"
 #import "WETextView.h"
 
@@ -46,6 +47,28 @@ NS_ASSUME_NONNULL_BEGIN
 /// The same, but returns only when the file is written: for when the app is being left, and could
 /// be closed at any moment.
 - (void)saveBeforeLeaving;
+
+#pragma mark - Formatting
+
+@property (nonatomic, readonly) WEStyles *styles;
+/// With nothing selected, this and setRun: apply to what is typed next.
+- (void)toggle:(WEToggle)toggle;
+- (void)setRun:(NSDictionary<NSString *, NSString *> *)properties;
+- (void)clearFormatting;
+- (void)setStyle:(NSString *)styleId;
+- (void)setAlignment:(NSString *)alignment;
+- (void)indentBy:(int)twips;
+- (void)setLineSpacing:(int)line;
+- (void)setSpaceAfter:(int)twips;
+- (void)listWithBullets:(BOOL)bullets restart:(BOOL)restart;
+- (void)changeListLevel:(int)step;
+- (void)leaveList;
+- (void)insertPageBreak;
+/// Links the selection, or inserts the address and links that; nil takes a link away.
+- (void)linkTo:(nullable NSString *)address;
+- (void)insertPicture:(UIImage *)picture;
+- (void)resizePicture:(double)scale;
+@property (nonatomic, readonly) BOOL selectionHasLink, selectionIsPicture;
 
 /// For the self test: nothing is written while YES.
 @property (nonatomic) BOOL holdSaving;

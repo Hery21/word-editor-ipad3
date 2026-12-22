@@ -1,12 +1,15 @@
 #import "WEEditSession.h"
 
 #import "WEEditor.h"
+#import "WEParts.h"
 #import "WERecovery.h"
 #import "WESaver.h"
 #import "WETextMap.h"
 
 static const NSTimeInterval kSaveAfter = 1; // seconds after typing stops
 static const NSTimeInterval kSaveEvery = 5; // at most this often while typing
+static const CGFloat kPictureWidth = 450;   // points: the text width of an A4 page
+static const CGFloat kPicturePixels = 1600; // a photo is shrunk to this before it is stored
 
 /// What we last copied, with its formatting, while the pasteboard still holds its words.
 static NSArray<WEParagraph *> *sCopied;
@@ -28,6 +31,9 @@ static NSInteger sCopiedAt;
     NSUInteger _saved; // the editor's change count that is on disk
     NSArray *_onDisk;  // the paragraphs of the file as it is now, and its stamp
     NSString *_stamp;
+    WEParts *_parts; // links, pictures and lists added since the file was opened
+    NSMutableDictionary<NSString *, NSString *> *_pending; // formatting for what is typed next
+    NSUInteger _pendingAt;
     BOOL _keptVersion;
     NSTimeInterval _lastSave;
 }
@@ -49,6 +55,8 @@ static NSInteger sCopiedAt;
         _editor = [[WEEditor alloc] initWithParagraphs:document.paragraphs];
         _onDisk = document.paragraphs;
         _stamp = WEFileStamp(data);
+        _parts = [WEParts partsOfDocument:data];
+        _pending = [NSMutableDictionary dictionary];
         _map = [[WETextMap alloc] init];
         _mirror = [NSMutableString string];
         _saving = dispatch_queue_create("we.save", DISPATCH_QUEUE_SERIAL);
@@ -183,7 +191,7 @@ static NSInteger sCopiedAt;
     if (self.holdSaving)
         return;
     NSString *path = [_store recoveryPathOfDocument:_identifier];
-    NSData *recovery = WERecoveryData(_stamp, _onDisk, _editor.paragraphs);
+    NSData *recovery = WERecoveryData(_stamp, _onDisk, _editor.paragraphs, _parts.changed);
     if (recovery)
         [recovery writeToFile:path atomically:YES];
     else
@@ -274,6 +282,14 @@ static NSInteger sCopiedAt;
     NSUInteger decoration = [_map indexAt:WEAt(from.block, 0)] - covered.location;
     WEChange *change =
         from.block == to.block ? [_editor replaceFrom:from to:to with:came typing:YES] : nil;
+    BOOL formatted = NO;
+    if (change && came.length && _pending.count && change.inserted == 1) {
+        formatted = [_editor setRunProperties:_pending
+                                         from:from
+                                           to:WEAt(from.block, from.offset + came.length)
+                                      joining:YES] != nil;
+        _pendingAt = gone.location + came.length;
+    }
     // The block on screen grew or shrank with the edit.
     NSUInteger length = covered.length + came.length - gone.length;
     [_map replaceBlocks:NSMakeRange(from.block, 1) lengths:&length decorations:&decoration count:1];
@@ -287,7 +303,7 @@ static NSInteger sCopiedAt;
     NSUInteger block = from.block;
     // Storage must not be changed from here: redraw afterwards if the screen needs it, such as
     // after typing at the start of a paragraph, which takes the look of the one above.
-    BOOL redraw = !matches || from.offset == 0;
+    BOOL redraw = !matches || from.offset == 0 || formatted;
     dispatch_async(dispatch_get_main_queue(), ^{
         if (redraw && !self->_view.markedTextRange) {
             NSRange cursor = self->_view.selectedRange;
@@ -332,6 +348,234 @@ static NSInteger sCopiedAt;
 
 - (void)redo {
     [self step:NO];
+}
+
+#pragma mark - Formatting
+
+- (WEStyles *)styles {
+    return _document.styles;
+}
+
+- (void)textViewDidChangeSelection:(UITextView *)textView {
+    if (textView.selectedRange.length || textView.selectedRange.location != _pendingAt)
+        [_pending removeAllObjects];
+}
+
+- (WEPosition)selectionStart {
+    return [_map positionAt:_view.selectedRange.location];
+}
+
+- (WEPosition)selectionEnd {
+    NSRange range = _view.selectedRange;
+    return range.length ? [_map positionAt:NSMaxRange(range)] : [self selectionStart];
+}
+
+/// Does one formatting step on the selection, shows it, and selects the same text again.
+- (void)format:(WEChange * (^)(WEPosition from, WEPosition to))step {
+    [self.delegate sessionWillEdit];
+    [_view unmarkText];
+    WEPosition from = [self selectionStart], to = [self selectionEnd];
+    NSString *why = [_editor refusalFrom:from to:from];
+    if (why) {
+        [self.delegate sessionRefused:why];
+        return;
+    }
+    if (!_labels)
+        _labels = [[_builder labelsFor:_editor.paragraphs] mutableCopy];
+    WEChange *change = step(from, to);
+    if (!change)
+        return;
+    CGPoint place = _view.contentOffset;
+    [self show:change];
+    // With nothing selected the cursor goes where the edit left it, such as after a new picture.
+    BOOL selected = from.block != to.block || from.offset != to.offset;
+    NSUInteger start = [_map indexAt:selected ? from : change.caret];
+    NSUInteger end = selected ? [_map indexAt:to] : start;
+    _view.selectedRange = NSMakeRange(start, end > start ? end - start : 0);
+    [_view setContentOffset:place animated:NO];
+    [self changed];
+}
+
+- (void)toggle:(WEToggle)toggle {
+    if (_view.selectedRange.length) {
+        [self format:^(WEPosition from, WEPosition to) {
+            return [self->_editor toggle:toggle from:from to:to styles:self.styles];
+        }];
+        return;
+    }
+    // Nothing selected: the opposite of the character before goes to what is typed next.
+    static NSString *const names[] = {@"w:b",      @"w:i",         @"w:u",
+                                      @"w:strike", @"w:vertAlign", @"w:vertAlign"};
+    static NSString *const on[] = {@"<w:b/>",
+                                   @"<w:i/>",
+                                   @"<w:u w:val=\"single\"/>",
+                                   @"<w:strike/>",
+                                   @"<w:vertAlign w:val=\"superscript\"/>",
+                                   @"<w:vertAlign w:val=\"subscript\"/>"};
+    WEPosition at = [self selectionStart];
+    NSString *chosen = _pending[names[toggle]];
+    BOOL now = chosen ? [chosen isEqualToString:on[toggle]]
+                      : at.offset && [_editor isOn:toggle
+                                              from:WEAt(at.block, at.offset - 1)
+                                                to:at
+                                            styles:self.styles];
+    [self setRun:@{names[toggle] : now ? @"" : on[toggle]}];
+}
+
+- (void)setRun:(NSDictionary<NSString *, NSString *> *)properties {
+    if (!_view.selectedRange.length) {
+        _pendingAt = _view.selectedRange.location;
+        [_pending addEntriesFromDictionary:properties];
+        return;
+    }
+    [self format:^(WEPosition from, WEPosition to) {
+        return [self->_editor setRunProperties:properties from:from to:to joining:NO];
+    }];
+}
+
+- (void)clearFormatting {
+    [_pending removeAllObjects];
+    [self format:^(WEPosition from, WEPosition to) {
+        return [self->_editor clearFormattingFrom:from to:to];
+    }];
+}
+
+- (void)setStyle:(NSString *)styleId {
+    [self format:^(WEPosition from, WEPosition to) {
+        return [self->_editor setStyle:styleId from:from to:to];
+    }];
+}
+
+- (void)setAlignment:(NSString *)alignment {
+    [self format:^(WEPosition from, WEPosition to) {
+        return [self->_editor setAlignment:alignment from:from to:to];
+    }];
+}
+
+- (void)indentBy:(int)twips {
+    [self format:^(WEPosition from, WEPosition to) {
+        return [self->_editor indentBy:twips from:from to:to styles:self.styles];
+    }];
+}
+
+- (void)setLineSpacing:(int)line {
+    [self format:^(WEPosition from, WEPosition to) {
+        return [self->_editor setLineSpacing:line from:from to:to];
+    }];
+}
+
+- (void)setSpaceAfter:(int)twips {
+    [self format:^(WEPosition from, WEPosition to) {
+        return [self->_editor setSpaceAfter:twips from:from to:to];
+    }];
+}
+
+- (void)listWithBullets:(BOOL)bullets restart:(BOOL)restart {
+    int list = [_parts listWithBullets:bullets restart:restart];
+    [_document useParts:_parts.changed];
+    [self format:^(WEPosition from, WEPosition to) {
+        return [self->_editor setList:list level:0 from:from to:to];
+    }];
+}
+
+- (void)changeListLevel:(int)step {
+    [self format:^WEChange *(WEPosition from, WEPosition to) {
+        WEParagraphLook *look =
+            [self.styles layoutForParagraph:[self->_editor.paragraphs[from.block] properties]
+                                  listLevel:nil];
+        if (look.numberingId <= 0)
+            return nil;
+        return [self->_editor setList:look.numberingId
+                                level:look.numberingLevel + step
+                                 from:from
+                                   to:to];
+    }];
+}
+
+- (void)leaveList {
+    [self format:^(WEPosition from, WEPosition to) {
+        return [self->_editor setList:-1 level:0 from:from to:to];
+    }];
+}
+
+- (void)insertPageBreak {
+    [self format:^(WEPosition from, WEPosition to) {
+        NSData *br = [@"<w:br w:type=\"page\"/>" dataUsingEncoding:NSUTF8StringEncoding];
+        return [self->_editor insertAtom:br at:from];
+    }];
+}
+
+- (void)linkTo:(NSString *)address {
+    NSData *link = address ? [_parts linkTo:address] : nil;
+    [_document useParts:_parts.changed];
+    if (!_view.selectedRange.length && address) {
+        NSUInteger at = _view.selectedRange.location;
+        if (![self apply:_view.selectedRange with:address typing:NO])
+            return;
+        _view.selectedRange = NSMakeRange(at, address.length);
+    }
+    [self format:^(WEPosition from, WEPosition to) {
+        return [self->_editor setLink:link from:from to:to];
+    }];
+}
+
+- (void)insertPicture:(UIImage *)picture {
+    CGFloat pixels = MAX(picture.size.width, picture.size.height) * picture.scale;
+    CGFloat shrink = MIN(1, kPicturePixels / MAX(1, pixels));
+    CGSize size = CGSizeMake(floor(picture.size.width * picture.scale * shrink),
+                             floor(picture.size.height * picture.scale * shrink));
+    if (size.width < 1 || size.height < 1)
+        return;
+    UIGraphicsBeginImageContextWithOptions(size, YES, 1);
+    [picture drawInRect:CGRectMake(0, 0, size.width, size.height)];
+    NSData *jpeg = UIImageJPEGRepresentation(UIGraphicsGetImageFromCurrentImageContext(), 0.85);
+    UIGraphicsEndImageContext();
+    CGFloat width = MIN(kPictureWidth, size.width * 0.75); // pixels at 96 to the inch
+    NSData *drawing = [_parts pictureWith:jpeg
+                                extension:@"jpeg"
+                                    width:width
+                                   height:width * size.height / size.width];
+    [_document useParts:_parts.changed];
+    [self format:^(WEPosition from, WEPosition to) {
+        return [self->_editor insertAtom:drawing at:from];
+    }];
+}
+
+/// The atom that is selected on its own, or nil.
+- (WEObject *)selectedAtom {
+    if (_view.selectedRange.length != 1)
+        return nil;
+    WEPosition from = [self selectionStart];
+    for (WEObject *atom in [_editor.paragraphs[from.block] atoms])
+        if (atom.index == from.offset)
+            return atom;
+    return nil;
+}
+
+- (BOOL)selectionIsPicture {
+    WEObject *atom = [self selectedAtom];
+    return atom && [WEAtom atomWithData:atom.bytes].kind == WEAtomImage;
+}
+
+- (void)resizePicture:(double)scale {
+    WEObject *atom = [self selectedAtom];
+    if (!atom)
+        return;
+    NSData *resized = WEResizedDrawing(atom.bytes, scale);
+    [self format:^(WEPosition from, WEPosition to) {
+        return [self->_editor replaceAtom:resized at:from];
+    }];
+}
+
+- (BOOL)selectionHasLink {
+    WEPosition from = [self selectionStart];
+    NSUInteger at = 0;
+    for (WERun *run in [_editor.paragraphs[from.block] runs]) {
+        at += run.length;
+        if (from.offset < at)
+            return run.link != nil;
+    }
+    return NO;
 }
 
 #pragma mark - Copy and paste
@@ -426,7 +670,8 @@ static NSInteger sCopiedAt;
 
 - (NSString *)saveCopyTo:(NSString *)path {
     NSError *error = nil;
-    if (WESaveParagraphs(_data, _editor.paragraphs, path, nil, [NSDate date], &error))
+    if (WESaveParagraphsAndParts(_data, _editor.paragraphs, _parts.changed, path, nil,
+                                 [NSDate date], &error))
         return nil;
     return error.localizedDescription ?: @"unknown";
 }
@@ -440,6 +685,7 @@ static NSInteger sCopiedAt;
         return;
     _lastSave = CACurrentMediaTime();
     NSArray *paragraphs = [_editor.paragraphs copy]; // never changed in place, so safe to share
+    NSDictionary *parts = [_parts.changed copy];
     NSData *data = _data;
     NSString *path = [_store pathOfDocument:_identifier];
     NSString *versions = _keptVersion ? nil : [_store versionsFolderOfDocument:_identifier];
@@ -451,7 +697,8 @@ static NSInteger sCopiedAt;
     dispatch_async(_saving, ^{
         NSError *error = nil;
         CFTimeInterval began = CACurrentMediaTime();
-        BOOL saved = WESaveParagraphs(data, paragraphs, path, versions, [NSDate date], &error);
+        BOOL saved = WESaveParagraphsAndParts(data, paragraphs, parts, path, versions,
+                                              [NSDate date], &error);
         // For the PC: how long a save takes, and whether it worked.
         [[NSString stringWithFormat:@"%@ in %.2f s\n", saved ? @"saved" : @"NOT saved",
                                     CACurrentMediaTime() - began]
