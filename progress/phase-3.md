@@ -27,6 +27,7 @@ A first version of the reader is installed on the iPad (branch `wip/phase-3`). *
 
 Newest first.
 
+- **Dec 22 2026:** first opening of the 1,485-block document on the iPad 3: 36 s. Caching looks and fonts: 5.9 s. Showing the first 80 blocks before building the rest: **first text 2.48 s** (reading 1.76 s of it), all of it 5.9 s, adding the rest froze 0.07 s. How it looks and scrolls is still the owner's to check.
 - **Dec 22 2026:** first reader: `WEDocument` and `WEDocumentStore` (Core, tested), `WETextBuilder`, documents list, reader with headings, find and last position, Carlito and Caladea, "Open in", `push-doc.sh`. The Phase 0 speed test screen is gone.
 
 ## Differences from the plan, and known limits
