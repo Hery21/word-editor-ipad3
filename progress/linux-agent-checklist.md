@@ -6,9 +6,9 @@ Each plan written on Windows adds its items here. Everything below was written o
 
 ## 1. Setup
 
-- [ ] `export THEOS=~/theos`
-- [ ] `git switch wip/phase-1 && git pull`, then `git status` is clean
-- [ ] `node --version` is 18 or newer, `gnustep-config --variable=GNUSTEP_MAKEFILES` prints a path
+- [x] `export THEOS=~/theos`
+- [x] `git switch wip/phase-1 && git pull`, then `git status` is clean
+- [x] `node --version` is 18 or newer, `gnustep-config --variable=GNUSTEP_MAKEFILES` prints a path
 
 ## 2. Automatic checks: one plan
 
@@ -18,9 +18,9 @@ node .phase-runner/run.mjs .phase-runner/plans/99-linux-verify.plan.mjs
 
 It runs `make format`, then `make format-check`, `make test-core` and `make` (the iPad build). It commits nothing. The report lands in `.phase-runner/reports/`.
 
-- [ ] The plan ended with `status: ok`
-- [ ] `make format` changed nothing, **or** `git diff` shows whitespace and line breaks only. If so, commit it: `git commit -am "refactor: apply clang-format from the Theos toolchain"`. The sandbox used clang-format 23; Theos may ship another version that wraps lines differently
-- [ ] The test summary says `0 failed`. Write the count here: ____ tests
+- [x] The plan ended with `status: ok`
+- [x] `make format` changed nothing, **or** `git diff` shows whitespace and line breaks only. If so, commit it: `git commit -am "refactor: apply clang-format from the Theos toolchain"`. The sandbox used clang-format 23; Theos may ship another version that wraps lines differently
+- [x] The test summary says `0 failed`. Write the count here: **117** tests
 
 ### If it fails
 
@@ -36,49 +36,55 @@ To run the plan again after `make format` changed files, commit the formatting f
 
 ## 3. Mutation checks
 
+**Linux results, Dec 22 2026:** every guard is caught except as noted here.
+
+- *Climbing above the package root* **survives the normal test run**: without the guard the resolver reads below its buffer and still refuses by luck. Under AddressSanitizer (gcc, temporary copy) the same input reports `stack-buffer-underflow`, so the test does reach the guard.
+- *Central record bounds* survived, as expected.
+- *New offset written* and *mismatched end tag* were rewritten so they compile (`Put32(c + 42, offset * 0);` and the `return Fail(...)` replaced by `{}`); both caught.
+
 A guard is only tested if breaking it makes a test fail. For each line: `python3 -I tools/mutate.py <file> "<label>" "<old>" "<new>"`. Read what it prints: `caught by ...` or `CRASHED` is good; `SURVIVED` means no test noticed (the script still exits 0); `NOT APPLIED` means the text was not found once, so find the line again. Afterwards `git status` must be clean.
 
 ### 1.3 `WEPackageCheck` (exact text: from the assistant's sandbox, where all 29 of its mutations were caught)
 
-- [ ] Climbing above the package root: `if (o == 0) // above the package root` -> `if (0) // above the package root`
-- [ ] Backslash in a part name: `if (c == 0 || c == '\\' || n >= sizeof path - 1)` -> `if (c == 0 || n >= sizeof path - 1)`
-- [ ] Dangling relationship id: `resolved = 0;` -> `;`
-- [ ] Missing or repeated Id: `return visited == 1 && !f->badTarget && !f->badId ? 1 : -1;` -> `return 1;`
-- [ ] Wrong root element: `rootOK = !root || LocalNameIs(bytes, &t, root);` -> `rootOK = 1;`
-- [ ] VBA project in content types: `s->macroProject = 1;` -> `;`
-- [ ] Two main documents: `if (package->officeDocuments > 1)` -> `if (package->officeDocuments > 9)`
-- [ ] Enforced protection: `p->enforced = 1;` -> `;`
-- [ ] Write protection: `p->writeProtected = 1;` -> `;`
-- [ ] Refusal keeps no block index: `WEBlockIndexFree(&result->blocks);` (inside `Refuse`) -> remove the line
+- [x] Climbing above the package root: `if (o == 0) // above the package root` -> `if (0) // above the package root`
+- [x] Backslash in a part name: `if (c == 0 || c == '\\' || n >= sizeof path - 1)` -> `if (c == 0 || n >= sizeof path - 1)`
+- [x] Dangling relationship id: `resolved = 0;` -> `;`
+- [x] Missing or repeated Id: `return visited == 1 && !f->badTarget && !f->badId ? 1 : -1;` -> `return 1;`
+- [x] Wrong root element: `rootOK = !root || LocalNameIs(bytes, &t, root);` -> `rootOK = 1;`
+- [x] VBA project in content types: `s->macroProject = 1;` -> `;`
+- [x] Two main documents: `if (package->officeDocuments > 1)` -> `if (package->officeDocuments > 9)`
+- [x] Enforced protection: `p->enforced = 1;` -> `;`
+- [x] Write protection: `p->writeProtected = 1;` -> `;`
+- [x] Refusal keeps no block index: `WEBlockIndexFree(&result->blocks);` (inside `Refuse`) -> remove the line
 
 If clang-format rewrapped a line, use the new text.
 
 ### 1.5 `WEZipWriter` (exact text: 24 of its 25 sandbox mutations were caught; the 25th changed nothing a test could see)
 
-- [ ] Record signature: `if (length < CentralSize || U32(b) != 0x02014b50)` -> `if (length < CentralSize)`
-- [ ] Record length: `if (length != CentralSize + r->nameLength + r->extraLength + U16(b + 32))` -> `if (0)`
-- [ ] Repeated name: `if (n == r->nameLength && memcmp(other + CentralSize, b + CentralSize, n) == 0)` -> `if (memcmp(other + CentralSize, b + CentralSize, n) == 0)`
-- [ ] Entry limit: `if (w->count == MaxEntries)` -> `if (w->count > MaxEntries)`
-- [ ] Flag bit 3 cleared: `(uint16_t)(r.flags & ~8u)` -> `r.flags`
-- [ ] Encrypted copy refused: `(r.flags & 1) || (r.method != 0 && r.method != 8)` -> `(r.method != 0 && r.method != 8)`
-- [ ] Stored size checked: `if (storedLength != r.compressedSize ||` -> `if (0 &&`
-- [ ] New content keeps only the UTF-8 flag: `(uint16_t)(r.flags & 0x0800), 8,` -> `r.flags, 8,`
-- [ ] New offset written: `Put32(c + 42, offset);` -> remove the line
-- [ ] A failure is final: `writer->failure = status;` -> remove the line
-- [ ] RDZipArchive: in `centralRecordForEntry:error:`, `_data.length - entry->centralOffset < entry->centralLength` -> `0`. **Expected to survive**: no test can make a record run past the end, as the reader refuses such files first. Note the result; it is a second line of defence
+- [x] Record signature: `if (length < CentralSize || U32(b) != 0x02014b50)` -> `if (length < CentralSize)`
+- [x] Record length: `if (length != CentralSize + r->nameLength + r->extraLength + U16(b + 32))` -> `if (0)`
+- [x] Repeated name: `if (n == r->nameLength && memcmp(other + CentralSize, b + CentralSize, n) == 0)` -> `if (memcmp(other + CentralSize, b + CentralSize, n) == 0)`
+- [x] Entry limit: `if (w->count == MaxEntries)` -> `if (w->count > MaxEntries)`
+- [x] Flag bit 3 cleared: `(uint16_t)(r.flags & ~8u)` -> `r.flags`
+- [x] Encrypted copy refused: `(r.flags & 1) || (r.method != 0 && r.method != 8)` -> `(r.method != 0 && r.method != 8)`
+- [x] Stored size checked: `if (storedLength != r.compressedSize ||` -> `if (0 &&`
+- [x] New content keeps only the UTF-8 flag: `(uint16_t)(r.flags & 0x0800), 8,` -> `r.flags, 8,`
+- [x] New offset written: `Put32(c + 42, offset);` -> remove the line
+- [x] A failure is final: `writer->failure = status;` -> remove the line
+- [x] RDZipArchive: in `centralRecordForEntry:error:`, `_data.length - entry->centralOffset < entry->centralLength` -> `0`. **Expected to survive**: no test can make a record run past the end, as the reader refuses such files first. Note the result; it is a second line of defence
 
 ### 1.1, 1.2, 1.4 (pick the lines in the committed code)
 
-- [ ] 1.1 `WEXMLScanner`: refusing a DOCTYPE, the depth limit, a mismatched end tag, a bad entity, text outside the root
-- [ ] 1.2 raw zip access: the local-header check shared with `readEntry`, the size check, the reported method and flags
-- [ ] 1.4 `WEBlockIndex`: Strict detection, the unusual-prefix check, the gap between blocks kept byte for byte, the end of `<w:body>`
+- [x] 1.1 `WEXMLScanner`: refusing a DOCTYPE, the depth limit, a mismatched end tag, a bad entity, text outside the root
+- [x] 1.2 raw zip access: the local-header check shared with `readEntry`, the size check, the reported method and flags
+- [x] 1.4 `WEBlockIndex`: Strict detection, the unusual-prefix check, the gap between blocks kept byte for byte, the end of `<w:body>`
 
 ## 4. Read through
 
-- [ ] `WEPackageZip.m`: the parts read for the check are kept in an array until it returns, so their bytes stay valid under ARC and without it
-- [ ] `WEZipRewrite.m`: every early return frees the writer, and the result takes over the writer's buffer (`freeWhenDone:YES`), so nothing leaks or is freed twice
-- [ ] `WEPackageCheck.m` and `WEZipWriter.m`: no `malloc` result is used unchecked (the sandbox failed every allocation in turn: each gave `WEPackageRefusalOutOfMemory`, nothing leaked)
-- [ ] Nothing in `src/Core/` breaks the Core rules in `PLAN.md` (no blocks, no `@(n)`, no subscripts, no `strong`/`weak`)
+- [x] `WEPackageZip.m`: the parts read for the check are kept in an array until it returns, so their bytes stay valid under ARC and without it
+- [x] `WEZipRewrite.m`: every early return frees the writer, and the result takes over the writer's buffer (`freeWhenDone:YES`), so nothing leaks or is freed twice
+- [x] `WEPackageCheck.m` and `WEZipWriter.m`: no `malloc` result is used unchecked (the sandbox failed every allocation in turn: each gave `WEPackageRefusalOutOfMemory`, nothing leaked)
+- [x] Nothing in `src/Core/` breaks the Core rules in `PLAN.md` (no blocks, no `@(n)`, no subscripts, no `strong`/`weak`)
 
 ## 5. Provisional decisions to confirm with the owner
 
