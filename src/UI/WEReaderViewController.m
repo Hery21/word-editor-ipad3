@@ -1,9 +1,14 @@
 #import "WEReaderViewController.h"
 
+#import "WEFindBar.h"
+#import "WEScrollMeter.h"
 #import "WETextBuilder.h"
 #import <QuartzCore/QuartzCore.h>
 
 static const CGFloat kMargin = 48;
+static const CGFloat kFindBarHeight = 44;
+/// Characters laid out in one slice: short enough not to be felt.
+static const NSUInteger kLayoutSlice = 3000;
 
 @interface WEHeadingsViewController : UITableViewController
 @property (nonatomic, copy) NSArray<WEHeading *> *headings;
@@ -33,7 +38,7 @@ static const CGFloat kMargin = 48;
 
 @end
 
-@interface WEReaderViewController () <UISearchBarDelegate>
+@interface WEReaderViewController () <WEFindBarDelegate>
 @end
 
 @implementation WEReaderViewController {
@@ -44,8 +49,15 @@ static const CGFloat kMargin = 48;
     NSMutableArray<NSNumber *> *_blockStarts;
     NSMutableArray<WEHeading *> *_headings;
     dispatch_queue_t _building;
-    UISearchBar *_search;
-    NSRange _found;
+    WEFindBar *_findBar;
+    NSMutableArray<NSValue *> *_matches;
+    NSUInteger _match;
+    NSString *_words;
+    NSRange _found; // the highlighted match
+    WEScrollMeter *_meter;
+    NSUInteger _laid; // characters laid out from the start
+    BOOL _laying;
+    CGFloat _keyboard; // points of the screen it covers
 }
 
 - (instancetype)initWithStore:(WEDocumentStore *)store document:(WEStoredDocument *)document {
@@ -83,6 +95,10 @@ static const CGFloat kMargin = 48;
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(remember)
                                                  name:UIApplicationWillResignActiveNotification
+                                               object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(keyboardMoved:)
+                                                 name:UIKeyboardWillChangeFrameNotification
                                                object:nil];
     [self open];
 }
@@ -142,6 +158,7 @@ static const NSUInteger kFirstBlocks = 80;
     _blockStarts = [start.blockStarts mutableCopy];
     _headings = [start.headings mutableCopy];
     _textView.attributedText = start.text;
+    _laid = 0;
     self.navigationItem.prompt = document.readOnlyMessage;
     [self goToBlock:_document.position];
 }
@@ -151,6 +168,40 @@ static const NSUInteger kFirstBlocks = 80;
     [_blockStarts addObjectsFromArray:rest.blockStarts];
     [_headings addObjectsFromArray:rest.headings];
     [_textView.textStorage appendAttributedString:rest.text];
+    if (_words.length)
+        [self findAll];
+    [self layOutAhead];
+}
+
+/// Lays out the rest of the text a slice at a time, so scrolling only has to draw and every place
+/// has its true position. Waits while a finger or a scroll is moving the text.
+- (void)layOutAhead {
+    if (_laying)
+        return;
+    _laying = YES;
+    [self layOutSlice];
+}
+
+- (void)layOutSlice {
+    NSUInteger length = _textView.textStorage.length;
+    if (_laid >= length || !_textView.window) {
+        _laying = NO;
+        if (_laid >= length)
+            _meter.note = @"All laid out.";
+        return;
+    }
+    if (!_textView.dragging && !_textView.decelerating) {
+        NSUInteger count = MIN(kLayoutSlice, length - _laid);
+        [_textView.layoutManager ensureLayoutForCharacterRange:NSMakeRange(_laid, count)];
+        _laid += count;
+        _meter.note =
+            [NSString stringWithFormat:@"Laid out %lu%%.", (unsigned long)(100 * _laid / length)];
+    }
+    __weak typeof(self) weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.03 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+                       [weakSelf layOutSlice];
+                   });
 }
 
 /// The opening time, where the PC can fetch it.
@@ -162,21 +213,30 @@ static const NSUInteger kFirstBlocks = 80;
                 error:NULL];
 }
 
-- (void)goToLocation:(NSUInteger)location {
-    if (location >= _textView.textStorage.length)
+/// Puts `location` near the top of what can be seen, or `down` of the way down it.
+- (void)goToLocation:(NSUInteger)location down:(CGFloat)down {
+    NSUInteger length = _textView.textStorage.length;
+    if (location >= length)
         return;
-    [_textView.layoutManager ensureLayoutForCharacterRange:NSMakeRange(location, 1)];
-    CGRect line = [_textView.layoutManager
-        boundingRectForGlyphRange:[_textView.layoutManager
-                                      glyphRangeForCharacterRange:NSMakeRange(location, 1)
-                                             actualCharacterRange:NULL]
-                  inTextContainer:_textView.textContainer];
-    _textView.contentOffset = CGPointMake(0, MAX(0, CGRectGetMinY(line)));
+    // Everything before must be laid out, or the position is only a guess.
+    NSLayoutManager *layout = _textView.layoutManager;
+    [layout ensureLayoutForCharacterRange:NSMakeRange(0, location + 1)];
+    _laid = MAX(_laid, location + 1);
+    NSRange glyphs = [layout glyphRangeForCharacterRange:NSMakeRange(location, 1)
+                                    actualCharacterRange:NULL];
+    CGRect line = [layout boundingRectForGlyphRange:glyphs inTextContainer:_textView.textContainer];
+    CGFloat visible = _textView.bounds.size.height - _textView.contentInset.bottom;
+    CGFloat y = CGRectGetMinY(line) + _textView.textContainerInset.top;
+    [_textView layoutIfNeeded];
+    // UITextView is late to learn its new height, and would pull the offset back.
+    if (_textView.contentSize.height < y + visible)
+        _textView.contentSize = CGSizeMake(_textView.contentSize.width, y + visible);
+    [_textView setContentOffset:CGPointMake(0, MAX(0, y - visible * down - 8)) animated:NO];
 }
 
 - (void)goToBlock:(NSInteger)block {
     if (block > 0 && (NSUInteger)block < _blockStarts.count)
-        [self goToLocation:_blockStarts[block].unsignedIntegerValue];
+        [self goToLocation:_blockStarts[block].unsignedIntegerValue down:0];
 }
 
 /// The block at the top of the screen, kept for next time.
@@ -196,9 +256,17 @@ static const NSUInteger kFirstBlocks = 80;
     [_store setPosition:block ofDocument:_document.identifier];
 }
 
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    _meter = [[WEScrollMeter alloc] initWithScrollView:_textView];
+    [self layOutAhead];
+}
+
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
     [self remember];
+    [_meter stop];
+    _meter = nil;
 }
 
 - (void)showHeadings:(UIBarButtonItem *)button {
@@ -206,29 +274,86 @@ static const NSUInteger kFirstBlocks = 80;
     list.headings = _headings;
     __weak typeof(self) weakSelf = self;
     list.chosen = ^(WEHeading *heading) {
-        [weakSelf dismissViewControllerAnimated:YES completion:nil];
-        [weakSelf goToLocation:heading.location];
+        // Jump once the list is gone: the text view ignores some of what it is told before.
+        [weakSelf dismissViewControllerAnimated:YES
+                                     completion:^{
+                                         [weakSelf goToLocation:heading.location down:0];
+                                     }];
     };
     list.modalPresentationStyle = UIModalPresentationPopover;
     list.popoverPresentationController.barButtonItem = button;
     [self presentViewController:list animated:YES completion:nil];
 }
 
+#pragma mark - Find
+
 - (void)find {
-    if (_search) {
-        [_search removeFromSuperview];
-        _search = nil;
-        self.navigationItem.titleView = nil;
-        [self show:NSMakeRange(0, 0)];
+    if (_findBar) {
+        [_findBar start];
         return;
     }
-    _search = [[UISearchBar alloc] init];
-    _search.placeholder = @"Find";
-    _search.delegate = self;
-    self.navigationItem.titleView = _search;
-    [_search becomeFirstResponder];
+    CGRect bounds = self.view.bounds;
+    _findBar =
+        [[WEFindBar alloc] initWithFrame:CGRectMake(0, 0, bounds.size.width, kFindBarHeight)];
+    _findBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    _findBar.delegate = self;
+    [self.view addSubview:_findBar];
+    _textView.frame =
+        CGRectMake(0, kFindBarHeight, bounds.size.width, bounds.size.height - kFindBarHeight);
+    [_findBar start];
 }
 
+- (void)findBarClosed {
+    [self show:NSMakeRange(0, 0)];
+    _words = nil;
+    _matches = nil;
+    [_findBar removeFromSuperview];
+    _findBar = nil;
+    _textView.frame = self.view.bounds;
+}
+
+- (void)findAll {
+    _matches = [NSMutableArray array];
+    NSString *all = _original.string;
+    NSRange from = NSMakeRange(0, all.length);
+    while (_words.length && from.length) {
+        NSRange found = [all rangeOfString:_words options:NSCaseInsensitiveSearch range:from];
+        if (found.location == NSNotFound)
+            break;
+        [_matches addObject:[NSValue valueWithRange:found]];
+        from = NSMakeRange(NSMaxRange(found), all.length - NSMaxRange(found));
+    }
+}
+
+- (void)findBarSearchFor:(NSString *)words {
+    _words = [words copy];
+    [self findAll];
+    // Start with the first match from where the reader is.
+    NSUInteger top =
+        [_textView.layoutManager characterIndexForPoint:CGPointMake(0, _textView.contentOffset.y)
+                                        inTextContainer:_textView.textContainer
+               fractionOfDistanceBetweenInsertionPoints:NULL];
+    _match = 0;
+    while (_match < _matches.count && _matches[_match].rangeValue.location < top)
+        _match++;
+    if (_match == _matches.count)
+        _match = 0;
+    [self showCurrentMatch];
+}
+
+- (void)findBarStep:(NSInteger)step {
+    if (!_matches.count)
+        return;
+    _match = (_match + _matches.count + step) % _matches.count;
+    [self showCurrentMatch];
+}
+
+- (void)showCurrentMatch {
+    [self show:_matches.count ? _matches[_match].rangeValue : NSMakeRange(0, 0)];
+    [_findBar showMatch:_match + 1 of:_matches.count];
+}
+
+/// Highlights `range`, taking the highlight off the one before, and brings it into view.
 - (void)show:(NSRange)range {
     if (_found.length && NSMaxRange(_found) <= _textView.textStorage.length)
         [_textView.textStorage
@@ -240,29 +365,32 @@ static const NSUInteger kFirstBlocks = 80;
     [_textView.textStorage addAttribute:NSBackgroundColorAttributeName
                                   value:[UIColor orangeColor]
                                   range:range];
-    [self goToLocation:range.location];
+    [self goToLocation:range.location down:0.33];
 }
 
-/// Return goes to the next match, and round to the first after the last.
-- (void)searchBarSearchButtonClicked:(UISearchBar *)bar {
-    NSString *all = _original.string;
-    NSUInteger from = _found.length ? NSMaxRange(_found) : 0;
-    NSRange next = [all rangeOfString:bar.text
-                              options:NSCaseInsensitiveSearch
-                                range:NSMakeRange(from, all.length - from)];
-    if (next.location == NSNotFound)
-        next = [all rangeOfString:bar.text options:NSCaseInsensitiveSearch];
-    [self show:next.location == NSNotFound ? NSMakeRange(0, 0) : next];
+/// Makes room for the keyboard, so nothing found can hide behind it.
+- (void)keyboardMoved:(NSNotification *)notification {
+    CGRect keyboard = [notification.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
+    CGRect covered =
+        CGRectIntersection([_textView convertRect:keyboard fromView:nil], _textView.bounds);
+    _keyboard = CGRectIsNull(covered) ? 0 : covered.size.height;
+    UIEdgeInsets insets = UIEdgeInsetsMake(0, 0, _keyboard, 0);
+    _textView.contentInset = insets;
+    _textView.scrollIndicatorInsets = insets;
+    if (_found.length)
+        [self goToLocation:_found.location down:0.33];
 }
 
 - (void)viewWillTransitionToSize:(CGSize)size
        withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
     [super viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
     [self remember];
+    _laid = 0; // another width: everything moves
     [coordinator
         animateAlongsideTransition:nil
                         completion:^(id<UIViewControllerTransitionCoordinatorContext> done) {
                             [self goToBlock:self->_document.position];
+                            [self layOutAhead];
                         }];
 }
 
