@@ -129,6 +129,7 @@ Change one only with a new entry that says why.
 | D18 | **Plan A**: one `UITextView` holds the whole document, laid out lazily (non-contiguous) | Measured on the iPad 3 with 1,484 paragraphs: first text 0.6 s, typical key 14 to 20 ms, slowest 1 in 20 up to 58 ms (target 50), undo passes, scrolling smooth. Full layout froze 1.9 s. Chosen by the owner without typing by hand; memory not measured |
 | D19 | After the first screens show, the rest of the text is laid out in small slices while the finger is off the screen | With lazy layout alone, jumps to headings and matches landed on guessed positions, and scrolling had to lay text out as it went |
 | D20 | While editing, the paragraphs are the truth and the screen mirrors them; undo works on paragraphs. Replaces D10's text-storage undo and D15 | The saver needs paragraphs anyway, undo then brings back original bytes, and it can all be tested on the PC |
+| D21 | Every change is also written at once to a small recovery file, applied to the document the next time it is opened. Adds to D9 | A save takes over a second, and closing the app cut it off. The recovery holds only what differs, and is applied only to the exact file it was made against |
 
 ---
 
