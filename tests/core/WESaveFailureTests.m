@@ -97,6 +97,8 @@ RDTest(savingOnAFullDiskKeepsTheOldFile) {
     RDAssertEqualInt(1, CountIn(folder));
 }
 
+// An app on the iPad may not fork, so this one runs on the PC only.
+#ifdef GNUSTEP
 RDTest(beingKilledWhileWritingKeepsTheOldFile) {
     NSString *folder, *path = WithOldFile(&folder);
     NSData *original = Docx();
@@ -115,6 +117,8 @@ RDTest(beingKilledWhileWritingKeepsTheOldFile) {
     RDAssertTrue(Save(original, path, nil, NULL));
     RDAssertEqualInt(1, CountIn(folder)); // ...and the next save takes its place
 }
+
+#endif
 
 static void SpoilOneByte(NSString *temporary) {
     NSMutableData *data = [NSMutableData dataWithContentsOfFile:temporary];

@@ -10,6 +10,16 @@ WordEditor_LIBRARIES = z
 WordEditor_RESOURCE_DIRS = Resources
 WordEditor_CFLAGS = -fobjc-arc -Isrc/Core -Wall -Werror
 
+# `make DEVICE_TESTS=1` also builds the Core tests into the app, which then runs them on the iPad
+# instead of the speed test and writes /var/mobile/Media/WordEditor/core-tests.txt.
+ifeq ($(DEVICE_TESTS),1)
+TEST_FILES = $(filter-out tests/core/RDTestMain.m,$(wildcard tests/core/*.m))
+WordEditor_FILES += $(TEST_FILES)
+WordEditor_CFLAGS += -DDEVICE_TESTS -Itests/core
+# The tests manage memory by hand, as on the PC.
+$(foreach f,$(TEST_FILES),$(eval $(f)_CFLAGS = -fno-objc-arc))
+endif
+
 include $(THEOS_MAKE_PATH)/application.mk
 
 # Host-side checks. Not part of the app build.
