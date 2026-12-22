@@ -41,6 +41,8 @@ static int Toggle(WEElement *properties, NSString *name) {
 
 + (instancetype)stylesWithData:(NSData *)styles theme:(NSData *)theme {
     WEStyles *s = [[self alloc] init];
+    s->_looks = [[NSMutableDictionary alloc] init];
+    s->_elements = [[NSMutableDictionary alloc] init];
     [s readStyles:[WEElement rootOfData:styles]];
     [s readTheme:[WEElement rootOfData:theme]];
     return s;
@@ -153,6 +155,19 @@ static int ChainToggle(NSArray *chain, NSString *name) {
     return (ChainToggle(paragraph, name) == 1) != (ChainToggle(character, name) == 1);
 }
 
+/// `data` parsed, once for each different content.
+- (WEElement *)element:(NSData *)data {
+    if (!data.length)
+        return nil;
+    WEElement *element = [_elements objectForKey:data];
+    if (!element) {
+        element = [WEElement rootOfData:data];
+        if (element)
+            [_elements setObject:element forKey:data];
+    }
+    return element;
+}
+
 - (NSArray *)paragraphChain:(WEElement *)paragraph {
     NSString *styleId = [paragraph valueOf:@"w:pStyle"];
     if (!styleId || ![_styles objectForKey:styleId])
@@ -161,8 +176,17 @@ static int ChainToggle(NSArray *chain, NSString *name) {
 }
 
 - (WELook *)lookForRun:(NSData *)run paragraph:(NSData *)paragraph {
-    WEElement *direct = [WEElement rootOfData:run];
-    NSArray *styles = [self paragraphChain:[WEElement rootOfData:paragraph]];
+    NSData *none = [NSData data];
+    NSMutableDictionary *ofParagraph = [_looks objectForKey:paragraph ? paragraph : none];
+    if (!ofParagraph) {
+        ofParagraph = [NSMutableDictionary dictionary];
+        [_looks setObject:ofParagraph forKey:paragraph ? paragraph : none];
+    }
+    WELook *known = [ofParagraph objectForKey:run ? run : none];
+    if (known)
+        return known;
+    WEElement *direct = [self element:run];
+    NSArray *styles = [self paragraphChain:[self element:paragraph]];
     NSArray *character = [self chainOf:[direct valueOf:@"w:rStyle"]];
     WELook *look = [[WELook alloc] init];
     [self apply:_defaultRun to:look];
@@ -180,6 +204,7 @@ static int ChainToggle(NSArray *chain, NSString *name) {
     TOGGLE(smallCaps, @"w:smallCaps");
     TOGGLE(hidden, @"w:vanish");
 #undef TOGGLE
+    [ofParagraph setObject:look forKey:run ? run : none];
     return look;
 }
 
@@ -231,7 +256,7 @@ static void ApplyLayout(WEElement *p, WEParagraphLook *look) {
 }
 
 - (WEParagraphLook *)layoutForParagraph:(NSData *)paragraph listLevel:(WEElement *)level {
-    WEElement *direct = [WEElement rootOfData:paragraph];
+    WEElement *direct = [self element:paragraph];
     WEParagraphLook *look = [[WEParagraphLook alloc] init];
     look.alignment = @"left";
     look.outlineLevel = -1;

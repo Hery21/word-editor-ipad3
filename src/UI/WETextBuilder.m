@@ -61,7 +61,7 @@ static UIFont *FontFor(NSString *name, CGFloat size, BOOL bold, BOOL italic) {
     return font ?: [UIFont systemFontOfSize:size];
 }
 
-static NSDictionary *AttributesFor(WELook *look) {
+static NSDictionary *MakeAttributes(WELook *look) {
     CGFloat size = (look.halfPoints ? look.halfPoints / 2.0 : 10) * kZoom;
     NSMutableDictionary *attributes = [NSMutableDictionary dictionary];
     if (look.verticalAlign) {
@@ -80,6 +80,16 @@ static NSDictionary *AttributesFor(WELook *look) {
         attributes[NSUnderlineStyleAttributeName] = @(NSUnderlineStyleSingle);
     if (look.strike)
         attributes[NSStrikethroughStyleAttributeName] = @(NSUnderlineStyleSingle);
+    return attributes;
+}
+
+/// Making a font is slow, and WEStyles gives the same look for the same formatting: once each.
+static NSDictionary *AttributesFor(WELook *look, NSMapTable *made) {
+    NSDictionary *attributes = [made objectForKey:look];
+    if (!attributes) {
+        attributes = MakeAttributes(look);
+        [made setObject:attributes forKey:look];
+    }
     return attributes;
 }
 
@@ -218,7 +228,7 @@ static NSString *Visible(NSString *label) {
 }
 
 static NSAttributedString *ParagraphText(WEDocument *document, WEParagraph *p, CGFloat width,
-                                         NSMutableDictionary *images, WEBuiltText *built,
+                                         NSMutableDictionary *images, NSMapTable *made,
                                          NSUInteger location, NSMutableArray *headings) {
     WEStyles *styles = document.styles;
     WEParagraphLook *layout = [styles layoutForParagraph:p.properties listLevel:nil];
@@ -232,7 +242,7 @@ static NSAttributedString *ParagraphText(WEDocument *document, WEParagraph *p, C
                                                level:layout.numberingLevel];
     }
     NSMutableAttributedString *out = [[NSMutableAttributedString alloc] init];
-    NSDictionary *mark = AttributesFor([styles lookForRun:nil paragraph:p.properties]);
+    NSDictionary *mark = AttributesFor([styles lookForRun:nil paragraph:p.properties], made);
     if (layout.pageBreakBefore)
         [out appendAttributedString:Note(@"\u2014\u2014 page break \u2014\u2014\u2028")];
     if (label.length)
@@ -249,7 +259,7 @@ static NSAttributedString *ParagraphText(WEDocument *document, WEParagraph *p, C
         NSUInteger at = 0, atom = 0;
         for (WERun *run in p.runs) {
             WELook *look = [styles lookForRun:run.properties paragraph:p.properties];
-            NSDictionary *attributes = AttributesFor(look);
+            NSDictionary *attributes = AttributesFor(look, made);
             NSString *address = run.link ? [document addressOfLink:run.link] : nil;
             NSURL *url = address ? [NSURL URLWithString:address] : nil;
             if (url) {
@@ -300,6 +310,7 @@ WEBuiltText *WEBuildText(WEDocument *document, CGFloat width) {
     NSMutableArray *starts = [NSMutableArray array];
     NSMutableArray *headings = [NSMutableArray array];
     NSMutableDictionary *images = [NSMutableDictionary dictionary];
+    NSMapTable *made = [NSMapTable strongToStrongObjectsMapTable];
     [document.numbering restart];
     for (WEParagraph *p in document.paragraphs) {
         @autoreleasepool {
@@ -316,7 +327,7 @@ WEBuiltText *WEBuildText(WEDocument *document, CGFloat width) {
                     [text appendAttributedString:Note([words stringByAppendingString:@"\n"])];
                 continue;
             }
-            [text appendAttributedString:ParagraphText(document, p, width, images, built,
+            [text appendAttributedString:ParagraphText(document, p, width, images, made,
                                                        text.length, headings)];
         }
     }

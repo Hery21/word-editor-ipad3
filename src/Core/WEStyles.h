@@ -44,7 +44,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface WEStyles : NSObject {
   @private
-    NSMutableDictionary *_styles;
+    NSMutableDictionary *_styles, *_looks, *_elements;
     NSString *_defaultParagraph;
     WEElement *_defaultRun, *_defaultParagraphProperties;
     NSString *_majorFont, *_minorFont;
@@ -57,6 +57,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// The name a person sees, or the id itself.
 - (NSString *)nameOfStyle:(NSString *)styleId;
 
+/// The same formatting gives the same object, which must not be changed.
 /// The look of text with <w:rPr> `run` in a paragraph with <w:pPr> `paragraph`.
 - (WELook *)lookForRun:(nullable NSData *)run paragraph:(nullable NSData *)paragraph;
 /// The layout of a paragraph. `level` is the list level's <w:pPr>, or nil: its indents sit between

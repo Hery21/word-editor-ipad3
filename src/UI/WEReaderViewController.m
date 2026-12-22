@@ -94,7 +94,9 @@ static const CGFloat kMargin = 48;
         NSString *why = nil;
         NSData *data = [NSData dataWithContentsOfFile:path];
         WEDocument *document = data ? [WEDocument documentWithData:data message:&why] : nil;
+        CFTimeInterval read = CACurrentMediaTime();
         WEBuiltText *built = document ? WEBuildText(document, width) : nil;
+        CFTimeInterval ready = CACurrentMediaTime();
         dispatch_async(dispatch_get_main_queue(), ^{
             if (!built) {
                 self->_textView.text = why ?: @"The document could not be read.";
@@ -103,18 +105,23 @@ static const CGFloat kMargin = 48;
             self->_built = built;
             self->_textView.attributedText = built.text;
             self.navigationItem.prompt = document.readOnlyMessage;
+            CFTimeInterval set = CACurrentMediaTime();
             [self goToBlock:self->_document.position];
             [CATransaction flush];
-            [self report:CACurrentMediaTime() - began blocks:document.paragraphs.count];
+            CFTimeInterval shown = CACurrentMediaTime();
+            [self
+                report:[NSString
+                           stringWithFormat:@"opened %lu blocks, %lu characters in %.2f s: read "
+                                            @"%.2f, build %.2f, set %.2f, draw %.2f\n",
+                                            (unsigned long)document.paragraphs.count,
+                                            (unsigned long)built.text.length, shown - began,
+                                            read - began, ready - read, set - ready, shown - set]];
         });
     });
 }
 
 /// The opening time, where the PC can fetch it.
-- (void)report:(double)seconds blocks:(NSUInteger)blocks {
-    NSString *line = [NSString stringWithFormat:@"opened %lu blocks, %lu characters in %.2f s\n",
-                                                (unsigned long)blocks,
-                                                (unsigned long)_built.text.length, seconds];
+- (void)report:(NSString *)line {
     NSLog(@"WE %@", line);
     [line writeToFile:@"/var/mobile/Media/WordEditor/open.txt"
            atomically:YES
