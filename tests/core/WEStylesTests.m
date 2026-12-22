@@ -195,3 +195,14 @@ RDTest(numberingWritesTheCommonFormats) {
     RDAssertTrue([[n runPropertiesOfList:2 level:0] child:@"w:rFonts"] != nil);
     RDAssertTrue([n paragraphPropertiesOfList:9 level:0] == nil);
 }
+
+RDTest(stylesWorkOutEachFormattingOnce) {
+    // A long document repeats a few hundred formats thousands of times.
+    WEStyles *styles = Sample();
+    const char *run = "<w:rPr><w:i/></w:rPr>", *paragraph = "<w:pPr><w:pStyle w:val=\"Sub\"/></w:pPr>";
+    WELook *first = [styles lookForRun:Bytes(run) paragraph:Bytes(paragraph)];
+    RDAssertTrue(first == [styles lookForRun:Bytes(run) paragraph:Bytes(paragraph)]);
+    RDAssertTrue(first != [styles lookForRun:Bytes(run) paragraph:nil]);
+    RDAssertTrue(first != [styles lookForRun:nil paragraph:Bytes(paragraph)]);
+    RDAssertTrue([styles lookForRun:nil paragraph:nil] == [styles lookForRun:nil paragraph:nil]);
+}
