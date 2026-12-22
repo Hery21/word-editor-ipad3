@@ -1,13 +1,17 @@
 // wecheck [-o folder] file.docx...   (PLAN.md task 1.7, PC only)
 // wecheck -l file.docx              prints each list item: label, tab, text
+// wecheck -f out.docx picture.png   writes a new document using every kind of formatting
 // Opens each file, saves it unchanged and with one edit, and reports what differs. Never writes to
 // the input. Exit status 1 when a save breaks a promise: unchanged parts and blocks stay as they
 // were.
 #import <Foundation/Foundation.h>
 
+#import "WEDocument.h"
+#import "WEFormat.h"
 #import "WENumbering.h"
 #import "WEPackageZip.h"
 #import "WEParagraphEdit.h"
+#import "WEParts.h"
 #import "WESaver.h"
 #import "WEStyles.h"
 
@@ -162,6 +166,70 @@ static BOOL Operate(NSData *original, NSData *document, NSString *out) {
     return ok;
 }
 
+/// A document made the way the app makes one, with everything Phase 5 can add: for the owner to
+/// open in real Word.
+static BOOL Features(NSString *out, NSData *picture) {
+    NSData *blank = WEBlankDocument();
+    WEDocument *document = [WEDocument documentWithData:blank message:NULL];
+    WEParts *parts = [WEParts partsOfDocument:blank];
+    WEEditor *e = [[WEEditor alloc] initWithParagraphs:document.paragraphs];
+    NSArray *lines = [NSArray
+        arrayWithObjects:@"Formatting check", @"A heading", @"bold italic underline struck x2 H2O",
+                         @"Big red Georgia highlighted", @"A link to a web page.", @"First bullet",
+                         @"Second bullet", @"Inner bullet", @"Step one", @"Step two", @"Again one",
+                         @"This paragraph is centred, with double line spacing.",
+                         @"A picture follows.", @"", @"After a page break.", nil];
+    [e replaceFrom:WEAt(0, 0) to:WEAt(0, 0) with:[lines componentsJoinedByString:@"\n"] typing:NO];
+    [e setStyle:@"Title" from:WEAt(0, 0) to:WEAt(0, 0)];
+    [e setStyle:@"Heading1" from:WEAt(1, 0) to:WEAt(1, 0)];
+    WEStyles *styles = document.styles;
+    const struct {
+        WEToggle toggle;
+        NSUInteger from, to;
+    } marks[] = {{WEToggleBold, 0, 4},          {WEToggleItalic, 5, 11},
+                 {WEToggleUnderline, 12, 21},   {WEToggleStrike, 22, 28},
+                 {WEToggleSuperscript, 30, 31}, {WEToggleSubscript, 33, 34}};
+    for (int i = 0; i < 6; i++)
+        [e toggle:marks[i].toggle
+              from:WEAt(2, marks[i].from)
+                to:WEAt(2, marks[i].to)
+            styles:styles];
+    [e setRunProperties:@{@"w:sz" : @"<w:sz w:val=\"40\"/>"}
+                   from:WEAt(3, 0)
+                     to:WEAt(3, 3)
+                joining:NO];
+    [e setRunProperties:@{@"w:color" : @"<w:color w:val=\"C00000\"/>"}
+                   from:WEAt(3, 4)
+                     to:WEAt(3, 7)
+                joining:NO];
+    [e setRunProperties:@{
+        @"w:rFonts" : @"<w:rFonts w:ascii=\"Georgia\" w:hAnsi=\"Georgia\" w:cs=\"Georgia\"/>"
+    }
+                   from:WEAt(3, 8)
+                     to:WEAt(3, 15)
+                joining:NO];
+    [e setRunProperties:@{@"w:highlight" : @"<w:highlight w:val=\"yellow\"/>"}
+                   from:WEAt(3, 16)
+                     to:WEAt(3, 27)
+                joining:NO];
+    [e setLink:[parts linkTo:@"https://example.com/"] from:WEAt(4, 2) to:WEAt(4, 6)];
+    int bullets = [parts listWithBullets:YES restart:NO];
+    [e setList:bullets level:0 from:WEAt(5, 0) to:WEAt(6, 0)];
+    [e setList:bullets level:1 from:WEAt(7, 0) to:WEAt(7, 0)];
+    [e setList:[parts listWithBullets:NO restart:NO] level:0 from:WEAt(8, 0) to:WEAt(9, 0)];
+    [e setList:[parts listWithBullets:NO restart:YES] level:0 from:WEAt(10, 0) to:WEAt(10, 0)];
+    [e setAlignment:@"center" from:WEAt(11, 0) to:WEAt(11, 0)];
+    [e setLineSpacing:480 from:WEAt(11, 0) to:WEAt(11, 0)];
+    [e insertAtom:[parts pictureWith:picture extension:@"png" width:120 height:120] at:WEAt(13, 0)];
+    [e insertAtom:[@"<w:br w:type=\"page\"/>" dataUsingEncoding:NSUTF8StringEncoding]
+               at:WEAt(14, 0)];
+    NSError *error = nil;
+    BOOL saved = WESaveParagraphsAndParts(blank, e.paragraphs, parts.changed, out, nil,
+                                          [NSDate date], &error);
+    printf("%s\n", saved ? "written" : [[error localizedDescription] UTF8String]);
+    return saved;
+}
+
 static BOOL CheckFile(NSString *path, NSString *folder) {
     printf("== %s\n", [[path lastPathComponent] UTF8String]);
     NSData *original = [NSData dataWithContentsOfFile:path];
@@ -276,6 +344,11 @@ int main(int argc, char **argv) {
     @autoreleasepool {
         NSString *folder = nil;
         int first = 1;
+        if (argc == 4 && strcmp(argv[1], "-f") == 0)
+            return Features([NSString stringWithUTF8String:argv[2]],
+                            [NSData dataWithContentsOfFile:[NSString stringWithUTF8String:argv[3]]])
+                       ? 0
+                       : 1;
         if (argc == 3 && strcmp(argv[1], "-l") == 0)
             return PrintLists([NSString stringWithUTF8String:argv[2]]) ? 0 : 1;
         if (argc > 2 && strcmp(argv[1], "-o") == 0) {
