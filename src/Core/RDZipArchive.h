@@ -54,6 +54,11 @@ typedef struct {
                                 info:(nullable RDZipEntryInfo *)info
                                error:(NSError **)error;
 
+/// The entry's central directory record exactly as stored: 46 bytes, then its name, extra field and
+/// comment. The zip writer copies it, so a rewritten archive keeps every field (WordEditor, task
+/// 1.5).
+- (nullable NSData *)centralRecordForEntry:(NSString *)name error:(NSError **)error;
+
 /// Extracts every entry under `directory`, creating it if needed. All names are validated first, so
 /// a name that is absolute or climbs out with `..` fails with RDZipErrorUnsafePath before anything
 /// is written.
