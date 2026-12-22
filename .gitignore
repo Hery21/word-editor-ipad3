@@ -6,3 +6,6 @@ tests/build/
 
 # Real documents: private, never committed.
 samples/
+
+.phase-runner/logs/
+.phase-runner/reports/
