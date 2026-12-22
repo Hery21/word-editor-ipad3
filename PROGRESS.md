@@ -36,6 +36,10 @@ Boxes: `[x]` done and checked, `[~]` started or built but not confirmed, `[ ]` n
 
 What each task means is in `PLAN.md` section 8. The files here only track state, so nothing is written twice.
 
+## Word readings
+
+The Word IPA files are not needed. What we read from them is in `ANALYSIS.md` (conclusions) and [docs/word-reference.md](docs/word-reference.md) (details, sorted by phase).
+
 ## Outside this repo
 
 These exist only on the owner's PC, next to this folder. A session elsewhere does not have them:
