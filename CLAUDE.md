@@ -5,13 +5,23 @@ Our own `.docx` editor for the user's **iPad 3 (iOS 9.3.6, armv7, 1 GB, jailbrok
 ## Read in this order
 
 1. This file.
-2. `PLAN.md`: **the single source of truth**. Section 2 = status, 4 = decisions (D1-D14), 6 = architecture, 8 = phases and tasks.
+2. `PLAN.md`: **the single source of truth**. Section 2 = status, 4 = decisions (D1-D15), 6 = architecture, 8 = phases and tasks.
 3. `../IPAD3-BUILD-CONTEXT.md`: before building or installing anything.
 4. Only if needed: `ANALYSIS.md` (what Word 2.0.2 and 2.89 contain), `CONTEXT.md` (older notes on WordCraft, partly outdated).
 
 ## Where we are (Dec 22 2026)
 
-Planning done. **No app code, no git repo yet.** Next: **Phase 0** (setup, then a typing speed test on the iPad that chooses plan A, B or C).
+**Phase 0 in progress.** The speed test app is on the iPad. It writes its results to `/var/mobile/Media/WordEditor/speed-test.txt` (`afcclient get /WordEditor/speed-test.txt out.txt`). The results choose plan A, B or C (PLAN, Phase 0).
+
+## Commands
+
+`export THEOS=~/theos` first.
+
+- `make check`: format, Core tests on the PC, iPad build. `make test-core`, `make format`.
+- `./deploy.sh`: build and install over USB.
+- `python3 -I tools/mutate.py <file> "<label>" "<old>" "<new>"`: break a guard, see if a test notices.
+- Log: `idevicesyslog --syslog-relay -m 'WE '`.
+- Commit: `git -c user.name=Hery21 -c user.email=Hery21@users.noreply.github.com commit`, subjects `feat: fix: refactor: test: build: docs:`.
 
 ## The design in five lines
 

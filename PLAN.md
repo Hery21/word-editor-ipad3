@@ -44,7 +44,7 @@ Update this table at the end of every working session.
 
 | Phase | What you get | Size | State |
 |---|---|---|---|
-| 0. Setup and speed test | Proof that typing in a long document is fast enough | S | **Next** |
+| 0. Setup and speed test | Proof that typing in a long document is fast enough | S | **In progress**: app installed, waiting for the iPad run |
 | 1. Safe file core | Open and save without damage (PC only) | M | Not started |
 | 2. Document model | Text, styles and lists understood (PC only) | L | Not started |
 | 3. Viewer app | Read your documents on the iPad | M | Not started |
@@ -57,7 +57,7 @@ Update this table at the end of every working session.
 
 Size compares the phases with each other. It is not a time estimate.
 
-**Done so far:** both Word versions analysed, and the central idea tested on two real documents (section 6.4). No app code exists.
+**Done so far:** both Word versions analysed, and the central idea tested on two real documents (section 6.4). Phase 0: repo, test runner, our own undo (tested on the PC) and the speed test app.
 
 ---
 
@@ -95,7 +95,7 @@ Copy the files into this repo (Vidya stays untouched). They keep their `RD` pref
 
 ### What we must install on the PC (the user runs this)
 
-For checking our files against another word processor, and for free fonts:
+**Installed Dec 22 2026.** For checking our files against another word processor, and for free fonts:
 
 ```bash
 sudo apt install libreoffice-writer fonts-crosextra-carlito fonts-crosextra-caladea
@@ -125,6 +125,7 @@ Change one only with a new entry that says why.
 | D12 | Only `.docx` in version 1 | `.doc`, `.odt` and `.rtf` are different formats. Convert them on the PC |
 | D13 | No network code at all | No accounts, no tracking, and old iOS has trouble with modern secure connections anyway |
 | D14 | New classes use the prefix `WE` | Independent of the app's final name |
+| D15 | Undo is recorded where characters change (`WETextStorage`), not in the keyboard code | Keyboard, autocorrect, paste and input methods all pass through that one method |
 
 ---
 
@@ -478,7 +479,8 @@ Pick only what you need: comments (read, then write), tracked changes (show, acc
 | Core tests | Every rule in `src/Core/`, written before the code | PC, in seconds |
 | Break it on purpose | Remove a guard, and a test must fail (`tools/mutate.py`) | PC |
 | Random edits | Thousands of operations, then the invariants below | PC |
-| Other programs | `soffice --headless --convert-to pdf` on our output | PC |
+| LibreOffice | `soffice --headless --convert-to pdf` on our output | PC |
+| **Real Word** | The owner opens a few saved files: no repair message, looks right | At the end of Phases 1, 2, 4 and 5 |
 | Device tests | Same Core tests on Apple's own Foundation | iPad, you open the app once |
 | By hand | `docs/device-checklist.md` | iPad, together |
 
@@ -503,7 +505,7 @@ When reporting, always separate **"tested on the PC"** from **"seen working on t
 | Long documents too slow to type in | Medium | Phase 0 measures it first. Plans B and C are ready |
 | A bug damages a document | Low, but the worst outcome | Byte splicing, verify before swap, original always kept |
 | Undo misbehaves with autocorrect or Asian keyboards | Medium | Phase 0 tests it. One recording point in `WETextStorage` |
-| Word rejects a file LibreOffice accepts | Medium | Follow the property order. Open a few files in real Word when possible |
+| Word rejects a file LibreOffice accepts | Medium | Follow the property order. The owner opens files in real Word at the end of Phases 1, 2, 4 and 5 |
 | PC tests pass but the iPad differs | Medium | Run Core tests on the iPad in Phases 2, 4 and 6 |
 | Low memory closes the app | Medium | Pictures at screen size, free caches on warning, autosave |
 | Plan grows endlessly | High | Phase 6 is a real finish line. New ideas go to Phase 9 |
@@ -536,13 +538,15 @@ When reporting, always separate **"tested on the PC"** from **"seen working on t
 
 ## 12. Rules for working on this
 
-1. **Test first**, then the smallest code that passes, then commit.
+1. **Test first**, then the smallest code that passes. Commit each step apart: `test:` (may fail, this is the red step), `feat:`, `fix:`, `refactor:`, plus `build:` and `docs:`. Every commit except a red `test:` must pass `make format-check test-core`.
 2. Keep logic out of screens. If it can be wrong, it belongs in `src/Core/`.
 3. Do not copy code, artwork or text from Word. Do not decompile it. Build from the public standard (ECMA-376) and our own tests.
 4. WordCraft (MIT or Apache-2.0) may be used as a reference. If we copy any code, record it and its licence. **Do not contribute our work back**: their rules exclude anyone who has read Word's install.
 5. The user runs anything with `sudo` and types their own passwords.
 6. Push or publish only when asked.
 7. End every session by updating section 2 here and "Where we are" in `CLAUDE.md`.
+
+**Answered:** the owner can open test files in real Word (Dec 22 2026).
 
 ### Questions for the owner
 
@@ -553,7 +557,6 @@ Work continues with the default until you say otherwise.
 | What should the app be called? | "Word Editor", bundle id `dev.local.wordeditor` |
 | Do you use tables a lot? If yes, Phase 8 moves before Phase 7 | Rarely |
 | Do your documents use comments or tracked changes? | No |
-| Can you open a test file in real Word somewhere? | No, LibreOffice only |
 | How do files usually reach the iPad? | USB, plus "Open in..." |
 
 ---
