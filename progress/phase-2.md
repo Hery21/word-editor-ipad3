@@ -27,6 +27,7 @@ All tasks built and checked on the Linux PC (branch `wip/phase-2`, which include
 
 Newest first.
 
+- **Dec 22 2026:** the Core tests run on the iPad 3 (iOS 9.3.6): 168 tests, 0 failed.
 - **Dec 22 2026:** 2.1 to 2.8 built, test first. `WEParagraph` (read, write, lock), `WEParagraphEdit` (operations), `WEProperties` and `WEElement`, `WEStyles`, `WENumbering`, `WESaveParagraphs`. 169 tests; about 7,000 random edits with 180 save and reopen rounds. On both real documents: every paragraph rebuilt from the model renders the same in LibreOffice (text, formatting, 209 pages), and the 42 list labels match LibreOffice's.
   - Found by the real document, not by the unit tests: `xml:space="preserve"` declared on an outer element was ignored, so space-only runs lost their space. Fixed, with a test.
   - Removing or emptying a paragraph that ends a section is refused by the body writer, whoever asks.

@@ -7,7 +7,7 @@ Work carries on without these. Tick one and say what you saw; a problem found he
 Plug in the iPad, and run Carbon again if it was rebooted.
 
 - [ ] **Speed test (Phase 0, decides how the screen is built).** The installed **Word Editor** is this test. Steps are in [phase-0.md](phase-0.md).
-- [ ] **Core tests on the iPad.** After the speed test, run `DEVICE_TESTS=1 ./deploy.sh`, open the app and wait for the report. It should end with `0 failed`. The report is also saved as `/WordEditor/core-tests.txt`. This build replaces the speed test.
+- [x] **Core tests on the iPad** (Dec 22 2026: 168 tests, 0 failed; the one test left out kills its own process and runs on the PC only). To repeat: After the speed test, run `DEVICE_TESTS=1 ./deploy.sh`, open the app and wait for the report. It should end with `0 failed`. The report is also saved as `/WordEditor/core-tests.txt`. This build replaces the speed test.
 
 ## Real Word (Phases 1 and 2)
 

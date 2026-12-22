@@ -29,6 +29,7 @@ All tasks built and checked on the Linux PC. **Waiting for the owner:** open the
 
 Newest first.
 
+- **Dec 22 2026:** the Core tests run on the iPad 3: 168 tests, 0 failed.
 - **Dec 22 2026:** 1.7 `wecheck` (`make wecheck`): both real documents (1,484 and 1,497 paragraphs) save unchanged and with one edit, only the edited block differs, and LibreOffice gives the same text. 1.8: full disk, killed while writing, damaged input and a spoiled write all keep the old file. 135 tests.
 - **Dec 22 2026:** 1.6: `WEBodyWriter` splices kept, changed, added and removed blocks into the original bytes and never drops the last section settings; `WESaveDocument` writes beside the file, reads it back, keeps up to 5 versions and swaps with one rename. 13 tests, 131 in total, iPad build passes. Mutation checks: all caught except skipping the read-back check, which needs a fault to be injected (**for 1.8**). Not yet run on a real document. The Phase 3 caller must pass the versions folder only on the first save of a session.
 - **Dec 22 2026:** 1.1 to 1.5 checked on the Linux PC: 118 tests, `make format-check` and the iPad build pass, mutation checks done (notes in the checklist). Compared with the plan: one gap, a declared encoding other than UTF-8 opened for editing, now read-only. Defaults recorded as D16 and D17.
