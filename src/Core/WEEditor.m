@@ -94,6 +94,31 @@
     return change;
 }
 
+/// For formatting (WEFormat.m): puts changed copies where the blocks from `at` were. `joining`
+/// keeps the step before as the way back.
+- (WEChange *)change:(NSArray *)replacement
+                  at:(NSUInteger)at
+               caret:(WEPosition)caret
+             joining:(BOOL)joining {
+    WEStep *last = [_undo lastObject];
+    if (joining && last && replacement.count == 1 && last->count == 1 && last->at == at) {
+        [_paragraphs replaceObjectAtIndex:at withObject:[replacement lastObject]];
+        _changes++;
+        WEChange *change = [[WEChange alloc] init];
+        change.first = at;
+        change.removed = change.inserted = 1;
+        change.caret = caret;
+        return change;
+    }
+    WEChange *change = [self put:replacement
+                              at:at
+                           count:replacement.count
+                          before:caret
+                           after:caret
+                          typing:NO];
+    return change;
+}
+
 /// One paragraph holding what is left when the text between the two places is gone. Markers of the
 /// paragraphs in between move to the join, so that pairs stay complete.
 - (WEParagraph *)without:(WEPosition)from to:(WEPosition)to {

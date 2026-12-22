@@ -100,6 +100,21 @@ static NSString *Escaped(NSString *value) {
     [self coalesceRuns];
 }
 
+- (void)insertAtom:(NSData *)bytes atIndex:(NSUInteger)index {
+    if (self.lock)
+        return;
+    index = Whole(self.text, index);
+    [self insertText:[NSString stringWithFormat:@"%C", (unichar)0xFFFC] atIndex:index];
+    WEObject *atom = [[WEObject alloc] init];
+    atom.index = index;
+    atom.bytes = bytes;
+    atom.inRun = YES;
+    NSUInteger at = 0;
+    while (at < self.atoms.count && [[self.atoms objectAtIndex:at] index] < index)
+        at++;
+    [self.atoms insertObject:atom atIndex:at];
+}
+
 - (void)deleteRange:(NSRange)range {
     if (self.lock)
         return;
