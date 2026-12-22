@@ -8,7 +8,7 @@
 static const CGFloat kMargin = 48;
 static const CGFloat kFindBarHeight = 44;
 /// Characters laid out in one slice: short enough not to be felt.
-static const NSUInteger kLayoutSlice = 3000;
+static const NSUInteger kLayoutSlice = 1500;
 
 @interface WEHeadingsViewController : UITableViewController
 @property (nonatomic, copy) NSArray<WEHeading *> *headings;
@@ -57,7 +57,9 @@ static const NSUInteger kLayoutSlice = 3000;
     WEScrollMeter *_meter;
     NSUInteger _laid; // characters laid out from the start
     BOOL _laying;
-    CGFloat _keyboard; // points of the screen it covers
+    CGFloat _keyboard; // points of this screen it covers
+    CFTimeInterval _layStarted;
+    double _worstSlice;
 }
 
 - (instancetype)initWithStore:(WEDocumentStore *)store document:(WEStoredDocument *)document {
@@ -76,7 +78,6 @@ static const NSUInteger kLayoutSlice = 3000;
     self.navigationController.navigationBar.translucent = NO;
 
     _textView = [[UITextView alloc] initWithFrame:self.view.bounds];
-    _textView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     _textView.editable = NO;
     _textView.textContainerInset = UIEdgeInsetsMake(24, kMargin, 24, kMargin);
     _textView.layoutManager.allowsNonContiguousLayout = YES; // D18
@@ -179,6 +180,8 @@ static const NSUInteger kFirstBlocks = 80;
     if (_laying)
         return;
     _laying = YES;
+    _layStarted = CACurrentMediaTime();
+    _worstSlice = 0;
     [self layOutSlice];
 }
 
@@ -186,13 +189,22 @@ static const NSUInteger kFirstBlocks = 80;
     NSUInteger length = _textView.textStorage.length;
     if (_laid >= length || !_textView.window) {
         _laying = NO;
-        if (_laid >= length)
+        if (_laid >= length && _blockStarts.count > kFirstBlocks) {
             _meter.note = @"All laid out.";
+            [_meter log:[NSString stringWithFormat:@"laid out %lu characters in %.1f s, longest "
+                                                   @"slice %.0f ms",
+                                                   (unsigned long)length,
+                                                   CACurrentMediaTime() - _layStarted,
+                                                   _worstSlice * 1000]];
+            [_meter runBenchmarkIfAsked];
+        }
         return;
     }
     if (!_textView.dragging && !_textView.decelerating) {
         NSUInteger count = MIN(kLayoutSlice, length - _laid);
+        CFTimeInterval began = CACurrentMediaTime();
         [_textView.layoutManager ensureLayoutForCharacterRange:NSMakeRange(_laid, count)];
+        _worstSlice = MAX(_worstSlice, CACurrentMediaTime() - began);
         _laid += count;
         _meter.note =
             [NSString stringWithFormat:@"Laid out %lu%%.", (unsigned long)(100 * _laid / length)];
@@ -225,13 +237,19 @@ static const NSUInteger kFirstBlocks = 80;
     NSRange glyphs = [layout glyphRangeForCharacterRange:NSMakeRange(location, 1)
                                     actualCharacterRange:NULL];
     CGRect line = [layout boundingRectForGlyphRange:glyphs inTextContainer:_textView.textContainer];
-    CGFloat visible = _textView.bounds.size.height - _textView.contentInset.bottom;
+    CGFloat visible = _textView.bounds.size.height;
     CGFloat y = CGRectGetMinY(line) + _textView.textContainerInset.top;
     [_textView layoutIfNeeded];
     // UITextView is late to learn its new height, and would pull the offset back.
     if (_textView.contentSize.height < y + visible)
         _textView.contentSize = CGSizeMake(_textView.contentSize.width, y + visible);
-    [_textView setContentOffset:CGPointMake(0, MAX(0, y - visible * down - 8)) animated:NO];
+    CGPoint offset = CGPointMake(0, MAX(0, y - visible * down - 8));
+    [_textView setContentOffset:offset animated:NO];
+    // UITextView sometimes scrolls on its own after a change to its text: have the last word.
+    __weak UITextView *view = _textView;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [view setContentOffset:offset animated:NO];
+    });
 }
 
 - (void)goToBlock:(NSInteger)block {
@@ -258,7 +276,7 @@ static const NSUInteger kFirstBlocks = 80;
 
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
-    _meter = [[WEScrollMeter alloc] initWithScrollView:_textView];
+    _meter = [[WEScrollMeter alloc] initWithTextView:_textView];
     [self layOutAhead];
 }
 
@@ -298,8 +316,7 @@ static const NSUInteger kFirstBlocks = 80;
     _findBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     _findBar.delegate = self;
     [self.view addSubview:_findBar];
-    _textView.frame =
-        CGRectMake(0, kFindBarHeight, bounds.size.width, bounds.size.height - kFindBarHeight);
+    [self placeText];
     [_findBar start];
 }
 
@@ -309,7 +326,7 @@ static const NSUInteger kFirstBlocks = 80;
     _matches = nil;
     [_findBar removeFromSuperview];
     _findBar = nil;
-    _textView.frame = self.view.bounds;
+    [self placeText];
 }
 
 - (void)findAll {
@@ -368,15 +385,28 @@ static const NSUInteger kFirstBlocks = 80;
     [self goToLocation:range.location down:0.33];
 }
 
-/// Makes room for the keyboard, so nothing found can hide behind it.
+/// Between the find bar and the keyboard: nothing found can hide behind either.
+- (void)placeText {
+    CGFloat top = _findBar ? kFindBarHeight : 0;
+    CGSize size = self.view.bounds.size;
+    CGRect frame =
+        CGRectMake(0, top, size.width, MAX(kFindBarHeight, size.height - top - _keyboard));
+    if (!CGRectEqualToRect(frame, _textView.frame))
+        _textView.frame = frame;
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [self placeText];
+}
+
+// shortcut: assumes the keyboard is docked at the bottom; handle a split or floating one if used
 - (void)keyboardMoved:(NSNotification *)notification {
     CGRect keyboard = [notification.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
-    CGRect covered =
-        CGRectIntersection([_textView convertRect:keyboard fromView:nil], _textView.bounds);
-    _keyboard = CGRectIsNull(covered) ? 0 : covered.size.height;
-    UIEdgeInsets insets = UIEdgeInsetsMake(0, 0, _keyboard, 0);
-    _textView.contentInset = insets;
-    _textView.scrollIndicatorInsets = insets;
+    CGRect own = [self.view convertRect:keyboard fromView:nil];
+    CGFloat covered = CGRectGetMaxY(self.view.bounds) - CGRectGetMinY(own);
+    _keyboard = MAX(0, MIN(covered, self.view.bounds.size.height));
+    [self placeText];
     if (_found.length)
         [self goToLocation:_found.location down:0.33];
 }
