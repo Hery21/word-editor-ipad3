@@ -156,3 +156,27 @@ RDTest(editorTakesAParagraphOutOfItsList) {
     [e undo];
     RDAssertTrue([[e.paragraphs objectAtIndex:0] properties] != nil);
 }
+
+RDTest(paragraphsReadFromABodyArePristineUntilTouched) {
+    // A save skips what nobody touched, so every way of touching must be noticed.
+    const char *document =
+        "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">"
+        "<w:body><w:p>" WORD("", "abcd") "</w:p><w:p>" WORD("", "ef") "</w:p><w:sectPr/></w:body>"
+        "</w:document>";
+    NSData *bytes = [NSData dataWithBytes:document length:strlen(document)];
+    for (int op = 0; op < 6; op++) {
+        NSArray *body = WEParagraphsOfBody(bytes);
+        WEParagraph *p = [body objectAtIndex:0];
+        RDAssertTrue(p.pristine && [[body objectAtIndex:1] pristine]);
+        RDAssertTrue(![[[p copy] autorelease] pristine]);
+        switch (op) {
+        case 0: [p insertText:@"x" atIndex:1]; break;
+        case 1: [p deleteRange:NSMakeRange(0, 1)]; break;
+        case 2: [p splitAtIndex:2]; break;
+        case 3: [p appendParagraph:[body objectAtIndex:1]]; break;
+        case 4: [p setRunProperty:@"w:b" element:@"<w:b/>" range:NSMakeRange(0, 2)]; break;
+        case 5: [p setStyle:@"x"]; break;
+        }
+        RDAssertTrue(!p.pristine);
+    }
+}
