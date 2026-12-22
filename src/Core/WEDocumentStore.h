@@ -1,0 +1,39 @@
+// The documents kept by the app (PLAN.md 6.6, task 3.1): one folder each with the current file and
+// the original as imported, and docs.json with titles and last positions.
+#import <Foundation/Foundation.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+@interface WEStoredDocument : NSObject {
+  @private
+    NSString *_identifier, *_title;
+    NSDate *_date;
+    NSInteger _position;
+}
+@property (nonatomic, retain) NSString *identifier;
+@property (nonatomic, retain) NSString *title;
+@property (nonatomic, retain) NSDate *date;       ///< when imported or last saved
+@property (nonatomic, assign) NSInteger position; ///< the block at the top when last read
+@end
+
+@interface WEDocumentStore : NSObject {
+  @private
+    NSString *_root;
+}
++ (instancetype)storeAtPath:(NSString *)root;
+
+/// Newest first.
+- (NSArray<WEStoredDocument *> *)documents;
+/// Copies a .docx in. Nil with a message when it cannot be opened; nothing is stored then.
+- (nullable NSString *)importFile:(NSString *)path message:(NSString *_Nullable *_Nullable)why;
+/// Imports every .docx in `folder`. One that imports is removed from it; one that is refused is
+/// renamed to "….refused" so it is reported once. Returns a line for each refused file.
+- (NSArray<NSString *> *)importFolder:(NSString *)folder;
+- (NSString *)pathOfDocument:(NSString *)identifier;
+- (void)renameDocument:(NSString *)identifier to:(NSString *)title;
+- (void)setPosition:(NSInteger)position ofDocument:(NSString *)identifier;
+- (void)removeDocument:(NSString *)identifier;
+
+@end
+
+NS_ASSUME_NONNULL_END
