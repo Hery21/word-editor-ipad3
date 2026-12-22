@@ -9,24 +9,31 @@ NS_ASSUME_NONNULL_BEGIN
 @interface WEHeading : NSObject
 @property (nonatomic, copy) NSString *title;
 @property (nonatomic) NSInteger level;
-@property (nonatomic) NSUInteger location;
+@property (nonatomic) NSUInteger block;
 @end
 
 /// One stretch of the document as text.
 @interface WEBuiltText : NSObject
 @property (nonatomic, strong) NSAttributedString *text;
-/// Where each block built here starts, counted from the start of the document.
-@property (nonatomic, copy) NSArray<NSNumber *> *blockStarts;
-@property (nonatomic, copy) NSArray<WEHeading *> *headings;
+/// For each block built here: how much of the text it covers, and how much of that is decoration.
+@property (nonatomic, copy) NSArray<NSNumber *> *lengths;
+@property (nonatomic, copy) NSArray<NSNumber *> *decorations;
 @end
 
-/// Builds the text in stretches, so the first screens show while the rest is still being made.
-/// Use from one thread at a time.
+/// Turns paragraphs into text in which every character of a paragraph is exactly one character, so
+/// that what is typed can be mirrored into the model (see WETextMap). Use from one thread at a
+/// time.
 @interface WETextBuilder : NSObject
 /// `width` is the width text has to fit in, in points.
 - (instancetype)initWithDocument:(WEDocument *)document width:(CGFloat)width;
-/// The next `count` blocks, or all that are left if there are fewer.
+/// The next `count` blocks of the document, or all that are left if there are fewer.
 - (WEBuiltText *)buildNext:(NSUInteger)count;
+/// The list label of every paragraph ("" for those not in a list), counted from the top.
+- (NSArray<NSString *> *)labelsFor:(NSArray<WEParagraph *> *)paragraphs;
+/// One block. `*decoration` gets the number of characters before the paragraph's own.
+- (NSAttributedString *)textFor:(WEParagraph *)paragraph
+                          label:(NSString *)label
+                     decoration:(NSUInteger *)decoration;
 @end
 
 NS_ASSUME_NONNULL_END

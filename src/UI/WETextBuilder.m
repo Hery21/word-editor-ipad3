@@ -173,19 +173,35 @@ static NSAttributedString *RowOfTable(NSArray<NSString *> *cells, CGFloat width)
     return Attachment(image, size);
 }
 
-/// A grey note standing for something that has no picture of its own here.
+static NSDictionary *NoteAttributes(void) {
+    return @{
+        NSFontAttributeName : FontFor(nil, 14, NO, NO),
+        NSForegroundColorAttributeName : [UIColor grayColor],
+        NSBackgroundColorAttributeName : [UIColor colorWithWhite:0.93 alpha:1]
+    };
+}
+
 static NSAttributedString *Note(NSString *text) {
-    return [[NSAttributedString alloc]
-        initWithString:text
-            attributes:@{
-                NSFontAttributeName : FontFor(nil, 14, NO, NO),
-                NSForegroundColorAttributeName : [UIColor grayColor],
-                NSBackgroundColorAttributeName : [UIColor colorWithWhite:0.93 alpha:1]
-            }];
+    return [[NSAttributedString alloc] initWithString:text attributes:NoteAttributes()];
+}
+
+/// Words that cannot be edited, drawn so that they are one character in the text.
+static NSAttributedString *Drawn(NSString *words, CGFloat width) {
+    NSDictionary *attributes = NoteAttributes();
+    CGRect box = [words boundingRectWithSize:CGSizeMake(width, 2000)
+                                     options:NSStringDrawingUsesLineFragmentOrigin
+                                  attributes:attributes
+                                     context:nil];
+    CGSize size = CGSizeMake(MAX(1, ceil(box.size.width)), MAX(1, ceil(box.size.height)));
+    UIGraphicsBeginImageContextWithOptions(size, NO, 0);
+    [words drawInRect:CGRectMake(0, 0, size.width, size.height) withAttributes:attributes];
+    UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return Attachment(image, size);
 }
 
 static NSAttributedString *AtomText(WEDocument *document, NSData *bytes, CGFloat width,
-                                    NSDictionary *attributes, NSMutableDictionary *images) {
+                                    NSMutableDictionary *images) {
     WEAtom *atom = [WEAtom atomWithData:bytes];
     switch (atom.kind) {
     case WEAtomImage: {
@@ -198,7 +214,7 @@ static NSAttributedString *AtomText(WEDocument *document, NSData *bytes, CGFloat
                 images[atom.relationship] = image;
         }
         if (!image)
-            return Note(@"[picture]");
+            return Drawn(@"[picture]", width);
         CGFloat shown = MIN(wanted, width);
         CGFloat height = atom.width && atom.height
                              ? shown * atom.height / atom.width
@@ -206,15 +222,15 @@ static NSAttributedString *AtomText(WEDocument *document, NSData *bytes, CGFloat
         return Attachment(image, CGSizeMake(shown, height));
     }
     case WEAtomText:
-        return [[NSAttributedString alloc] initWithString:atom.text attributes:attributes];
+        return Drawn(atom.text, width);
     case WEAtomPageBreak:
-        return Note(@"\u2028\u2014\u2014 page break \u2014\u2014\u2028");
+        return Drawn(@"\u2014\u2014 page break \u2014\u2014", width);
     case WEAtomNote:
-        return Note(@"[note]");
+        return Drawn(@"[note]", width);
     case WEAtomOther:
         break;
     }
-    return Note(@"\u25A2"); // a drawn shape
+    return Drawn(@"\u25A2", width); // a drawn shape
 }
 
 /// The text of a list label, with the private-use bullets of the Symbol fonts made visible.
@@ -227,87 +243,11 @@ static NSString *Visible(NSString *label) {
     return label;
 }
 
-static NSAttributedString *ParagraphText(WEDocument *document, WEParagraph *p, CGFloat width,
-                                         NSMutableDictionary *images, NSMapTable *made,
-                                         NSUInteger location, NSMutableArray *headings) {
-    WEStyles *styles = document.styles;
-    WEParagraphLook *layout = [styles layoutForParagraph:p.properties listLevel:nil];
-    BOOL list = layout.numberingId > 0;
-    NSString *label = nil;
-    if (list) {
-        WEElement *level = [document.numbering paragraphPropertiesOfList:layout.numberingId
-                                                                   level:layout.numberingLevel];
-        layout = [styles layoutForParagraph:p.properties listLevel:level];
-        label = [document.numbering nextLabelForList:layout.numberingId
-                                               level:layout.numberingLevel];
-    }
-    NSMutableAttributedString *out = [[NSMutableAttributedString alloc] init];
-    NSDictionary *mark = AttributesFor([styles lookForRun:nil paragraph:p.properties], made);
-    if (layout.pageBreakBefore)
-        [out appendAttributedString:Note(@"\u2014\u2014 page break \u2014\u2014\u2028")];
-    if (label.length)
-        [out
-            appendAttributedString:[[NSAttributedString alloc]
-                                       initWithString:[Visible(label) stringByAppendingString:@"\t"]
-                                           attributes:mark]];
-    if (p.lock) {
-        NSMutableDictionary *grey = [mark mutableCopy];
-        grey[NSBackgroundColorAttributeName] = [UIColor colorWithWhite:0.93 alpha:1];
-        [out appendAttributedString:[[NSAttributedString alloc] initWithString:p.text
-                                                                    attributes:grey]];
-    } else {
-        NSUInteger at = 0, atom = 0;
-        for (WERun *run in p.runs) {
-            WELook *look = [styles lookForRun:run.properties paragraph:p.properties];
-            NSDictionary *attributes = AttributesFor(look, made);
-            NSString *address = run.link ? [document addressOfLink:run.link] : nil;
-            NSURL *url = address ? [NSURL URLWithString:address] : nil;
-            if (url) {
-                NSMutableDictionary *linked = [attributes mutableCopy];
-                linked[NSLinkAttributeName] = url;
-                attributes = linked;
-            }
-            NSUInteger end = at + run.length;
-            while (at < end && !look.hidden) {
-                WEObject *object = atom < p.atoms.count ? p.atoms[atom] : nil;
-                if (object && object.index == at) {
-                    [out appendAttributedString:AtomText(document, object.bytes, width, attributes,
-                                                         images)];
-                    atom++;
-                    at++;
-                    continue;
-                }
-                NSUInteger stop = object ? MIN(end, object.index) : end;
-                NSString *piece = [p.text substringWithRange:NSMakeRange(at, stop - at)];
-                if (look.caps || look.smallCaps)
-                    piece = piece.uppercaseString;
-                [out appendAttributedString:[[NSAttributedString alloc] initWithString:piece
-                                                                            attributes:attributes]];
-                at = stop;
-            }
-            for (; atom < p.atoms.count && [p.atoms[atom] index] < end; atom++)
-                ; // inside hidden text
-            at = end;
-        }
-    }
-    if (layout.outlineLevel >= 0 && p.text.length) {
-        WEHeading *heading = [[WEHeading alloc] init];
-        heading.title = p.text;
-        heading.level = layout.outlineLevel;
-        heading.location = location;
-        [headings addObject:heading];
-    }
-    [out appendAttributedString:[[NSAttributedString alloc] initWithString:@"\n" attributes:mark]];
-    [out addAttribute:NSParagraphStyleAttributeName
-                value:StyleFor(layout, list)
-                range:NSMakeRange(0, out.length)];
-    return out;
-}
-
 @implementation WETextBuilder {
     WEDocument *_document;
     CGFloat _width;
-    NSUInteger _next, _length;
+    NSUInteger _next;
+    NSArray<NSString *> *_labels;
     NSMutableDictionary *_images;
     NSMapTable *_made;
 }
@@ -319,42 +259,144 @@ static NSAttributedString *ParagraphText(WEDocument *document, WEParagraph *p, C
         _width = width;
         _images = [NSMutableDictionary dictionary];
         _made = [NSMapTable strongToStrongObjectsMapTable];
-        [document.numbering restart];
     }
     return self;
 }
 
+/// The layout of a paragraph, with its list level's indents when it is in a list.
+- (WEParagraphLook *)layoutFor:(WEParagraph *)p {
+    WEStyles *styles = _document.styles;
+    WEParagraphLook *layout = [styles layoutForParagraph:p.properties listLevel:nil];
+    if (layout.numberingId > 0)
+        layout = [styles layoutForParagraph:p.properties
+                                  listLevel:[_document.numbering
+                                                paragraphPropertiesOfList:layout.numberingId
+                                                                    level:layout.numberingLevel]];
+    return layout;
+}
+
+- (NSArray<NSString *> *)labelsFor:(NSArray<WEParagraph *> *)paragraphs {
+    NSMutableArray *labels = [NSMutableArray arrayWithCapacity:paragraphs.count];
+    [_document.numbering restart];
+    for (WEParagraph *p in paragraphs) {
+        NSString *label = @"";
+        if (p.lock != WELockNotParagraph) {
+            WEParagraphLook *layout = [self layoutFor:p];
+            if (layout.numberingId > 0)
+                label = [_document.numbering nextLabelForList:layout.numberingId
+                                                        level:layout.numberingLevel];
+        }
+        [labels addObject:label];
+    }
+    return labels;
+}
+
+/// A table, or a content control or other wrapper: shown, never hidden, never edited.
+- (NSAttributedString *)textForBlock:(WEParagraph *)p {
+    NSMutableAttributedString *out = [[NSMutableAttributedString alloc] init];
+    NSArray<NSArray<NSString *> *> *rows = WETableRows(p.original);
+    for (NSArray *cells in rows) {
+        [out appendAttributedString:RowOfTable(cells, _width)];
+        [out appendAttributedString:[[NSAttributedString alloc] initWithString:@"\n"]];
+    }
+    NSString *words = rows.count ? @"" : [WEAtom atomWithData:p.original].text;
+    if (words.length)
+        [out appendAttributedString:Note([words stringByAppendingString:@"\n"])];
+    return out;
+}
+
+- (NSAttributedString *)textFor:(WEParagraph *)p
+                          label:(NSString *)label
+                     decoration:(NSUInteger *)decoration {
+    *decoration = 0;
+    if (p.lock == WELockNotParagraph)
+        return [self textForBlock:p];
+    WEStyles *styles = _document.styles;
+    WEParagraphLook *layout = [self layoutFor:p];
+    NSMutableAttributedString *out = [[NSMutableAttributedString alloc] init];
+    NSDictionary *mark = AttributesFor([styles lookForRun:nil paragraph:p.properties], _made);
+    if (layout.pageBreakBefore)
+        [out appendAttributedString:Note(@"\u2014\u2014 page break \u2014\u2014\u2028")];
+    if (label.length)
+        [out
+            appendAttributedString:[[NSAttributedString alloc]
+                                       initWithString:[Visible(label) stringByAppendingString:@"\t"]
+                                           attributes:mark]];
+    *decoration = out.length;
+    if (p.lock) {
+        NSMutableDictionary *grey = [mark mutableCopy];
+        grey[NSBackgroundColorAttributeName] = [UIColor colorWithWhite:0.93 alpha:1];
+        [out appendAttributedString:[[NSAttributedString alloc] initWithString:p.text
+                                                                    attributes:grey]];
+    } else {
+        NSUInteger at = 0, atom = 0;
+        for (WERun *run in p.runs) {
+            WELook *look = [styles lookForRun:run.properties paragraph:p.properties];
+            NSDictionary *attributes = AttributesFor(look, _made);
+            NSString *address = run.link ? [_document addressOfLink:run.link] : nil;
+            NSURL *url = address ? [NSURL URLWithString:address] : nil;
+            if (url || look.hidden) {
+                NSMutableDictionary *changed = [attributes mutableCopy];
+                if (url)
+                    changed[NSLinkAttributeName] = url;
+                if (look.hidden)
+                    changed[NSForegroundColorAttributeName] = [UIColor lightGrayColor];
+                attributes = changed;
+            }
+            NSUInteger end = at + run.length;
+            while (at < end) {
+                WEObject *object = atom < p.atoms.count ? p.atoms[atom] : nil;
+                if (object && object.index == at) {
+                    NSMutableAttributedString *one =
+                        [AtomText(_document, object.bytes, _width, _images) mutableCopy];
+                    [one addAttributes:@{NSFontAttributeName : attributes[NSFontAttributeName]}
+                                 range:NSMakeRange(0, one.length)];
+                    [out appendAttributedString:one];
+                    atom++;
+                    at++;
+                    continue;
+                }
+                NSUInteger stop = object ? MIN(end, object.index) : end;
+                NSString *piece = [p.text substringWithRange:NSMakeRange(at, stop - at)];
+                // Capitals only when that keeps one character for one.
+                if ((look.caps || look.smallCaps) && piece.uppercaseString.length == piece.length)
+                    piece = piece.uppercaseString;
+                [out appendAttributedString:[[NSAttributedString alloc] initWithString:piece
+                                                                            attributes:attributes]];
+                at = stop;
+            }
+        }
+    }
+    [out appendAttributedString:[[NSAttributedString alloc] initWithString:@"\n" attributes:mark]];
+    [out addAttribute:NSParagraphStyleAttributeName
+                value:StyleFor(layout, label.length > 0)
+                range:NSMakeRange(0, out.length)];
+    return out;
+}
+
 - (WEBuiltText *)buildNext:(NSUInteger)count {
+    NSArray<WEParagraph *> *blocks = _document.paragraphs;
+    if (!_labels)
+        _labels = [self labelsFor:blocks];
     WEBuiltText *built = [[WEBuiltText alloc] init];
     NSMutableAttributedString *text = [[NSMutableAttributedString alloc] init];
-    NSMutableArray *starts = [NSMutableArray array];
-    NSMutableArray *headings = [NSMutableArray array];
-    NSArray<WEParagraph *> *blocks = _document.paragraphs;
+    NSMutableArray *lengths = [NSMutableArray array];
+    NSMutableArray *decorations = [NSMutableArray array];
     NSUInteger end = count < blocks.count - _next ? _next + count : blocks.count;
     for (; _next < end; _next++) {
         @autoreleasepool {
-            WEParagraph *p = blocks[_next];
-            [starts addObject:@(_length + text.length)];
-            if (p.lock == WELockNotParagraph) {
-                NSArray<NSArray<NSString *> *> *rows = WETableRows(p.original);
-                for (NSArray *cells in rows) {
-                    [text appendAttributedString:RowOfTable(cells, _width)];
-                    [text appendAttributedString:[[NSAttributedString alloc] initWithString:@"\n"]];
-                }
-                // A content control or other wrapper: its words, shown as locked. Never hidden.
-                NSString *words = rows.count ? @"" : [WEAtom atomWithData:p.original].text;
-                if (words.length)
-                    [text appendAttributedString:Note([words stringByAppendingString:@"\n"])];
-                continue;
-            }
-            [text appendAttributedString:ParagraphText(_document, p, _width, _images, _made,
-                                                       _length + text.length, headings)];
+            NSUInteger decoration = 0;
+            NSAttributedString *one = [self textFor:blocks[_next]
+                                              label:_labels[_next]
+                                         decoration:&decoration];
+            [text appendAttributedString:one];
+            [lengths addObject:@(one.length)];
+            [decorations addObject:@(decoration)];
         }
     }
-    _length += text.length;
     built.text = text;
-    built.blockStarts = starts;
-    built.headings = headings;
+    built.lengths = lengths;
+    built.decorations = decorations;
     return built;
 }
 

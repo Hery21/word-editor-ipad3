@@ -1,0 +1,381 @@
+#import "WEEditSession.h"
+
+#import "WEEditor.h"
+#import "WESaver.h"
+#import "WETextMap.h"
+
+static const NSTimeInterval kSaveAfter = 2;  // seconds after typing stops
+static const NSTimeInterval kSaveEvery = 15; // at most this often while typing
+
+/// What we last copied, with its formatting, while the pasteboard still holds its words.
+static NSArray<WEParagraph *> *sCopied;
+static NSInteger sCopiedAt;
+
+@implementation WEEditSession {
+    __weak WETextView *_view;
+    WEDocument *_document;
+    WETextBuilder *_builder;
+    WEDocumentStore *_store;
+    NSString *_identifier;
+    NSData *_data; // the file as opened: every save splices into these bytes
+    WEEditor *_editor;
+    WETextMap *_map;
+    NSMutableString *_mirror; // the text on screen, as last seen
+    NSMutableArray<NSString *> *_labels;
+    BOOL _rendering;
+    dispatch_queue_t _saving;
+    NSUInteger _saved; // the editor's change count that is on disk
+    BOOL _keptVersion;
+    NSTimeInterval _lastSave;
+}
+
+- (instancetype)initWithTextView:(WETextView *)textView
+                        document:(WEDocument *)document
+                         builder:(WETextBuilder *)builder
+                            data:(NSData *)data
+                           store:(WEDocumentStore *)store
+                      identifier:(NSString *)identifier {
+    self = [super init];
+    if (self) {
+        _view = textView;
+        _document = document;
+        _builder = builder;
+        _data = data;
+        _store = store;
+        _identifier = [identifier copy];
+        _editor = [[WEEditor alloc] initWithParagraphs:document.paragraphs];
+        _map = [[WETextMap alloc] init];
+        _mirror = [NSMutableString string];
+        _saving = dispatch_queue_create("we.save", DISPATCH_QUEUE_SERIAL);
+        textView.text = @"";
+        textView.delegate = self;
+        textView.clipboard = self;
+        textView.textStorage.delegate = self;
+    }
+    return self;
+}
+
+- (void)append:(WEBuiltText *)built {
+    NSUInteger count = built.lengths.count;
+    NSMutableData *numbers = [NSMutableData dataWithLength:count * 2 * sizeof(NSUInteger)];
+    NSUInteger *lengths = (NSUInteger *)numbers.mutableBytes, *decorations = lengths + count;
+    for (NSUInteger i = 0; i < count; i++) {
+        lengths[i] = built.lengths[i].unsignedIntegerValue;
+        decorations[i] = built.decorations[i].unsignedIntegerValue;
+    }
+    [_map replaceBlocks:NSMakeRange(_map.count, 0)
+                lengths:lengths
+            decorations:decorations
+                  count:count];
+    _rendering = YES;
+    [_view.textStorage appendAttributedString:built.text];
+    _rendering = NO;
+    [_mirror appendString:built.text.string];
+}
+
+- (NSUInteger)blockAt:(NSUInteger)index {
+    return [_map positionAt:index].block;
+}
+
+- (NSUInteger)startOfBlock:(NSUInteger)block {
+    return [_map indexAt:WEAt(block, 0)];
+}
+
+- (NSArray<WEHeading *> *)headings {
+    NSMutableArray *headings = [NSMutableArray array];
+    NSArray<WEParagraph *> *paragraphs = _editor.paragraphs;
+    for (NSUInteger i = 0; i < _map.count; i++) {
+        WEParagraph *p = paragraphs[i];
+        if (p.lock == WELockNotParagraph || !p.text.length)
+            continue;
+        NSInteger level =
+            [_document.styles layoutForParagraph:p.properties listLevel:nil].outlineLevel;
+        if (level < 0)
+            continue;
+        WEHeading *heading = [[WEHeading alloc] init];
+        heading.title = p.text;
+        heading.level = level;
+        heading.block = i;
+        [headings addObject:heading];
+    }
+    return headings;
+}
+
+#pragma mark - From paragraphs to screen
+
+/// Draws one block again where it stands. `length` is what it covers on screen now.
+- (void)render:(NSUInteger)first removing:(NSUInteger)removed adding:(NSUInteger)added {
+    NSArray<WEParagraph *> *paragraphs = _editor.paragraphs;
+    NSUInteger start = [_map rangeOfBlock:first].location, old = 0;
+    for (NSUInteger i = first; i < first + removed; i++)
+        old += [_map rangeOfBlock:i].length;
+    NSMutableAttributedString *text = [[NSMutableAttributedString alloc] init];
+    NSMutableData *numbers = [NSMutableData dataWithLength:added * 2 * sizeof(NSUInteger)];
+    NSUInteger *lengths = (NSUInteger *)numbers.mutableBytes, *decorations = lengths + added;
+    for (NSUInteger i = 0; i < added; i++) {
+        NSAttributedString *one = [_builder textFor:paragraphs[first + i]
+                                              label:_labels[first + i]
+                                         decoration:decorations + i];
+        lengths[i] = one.length;
+        [text appendAttributedString:one];
+    }
+    [_map replaceBlocks:NSMakeRange(first, removed)
+                lengths:lengths
+            decorations:decorations
+                  count:added];
+    _rendering = YES;
+    [_view.textStorage replaceCharactersInRange:NSMakeRange(start, old) withAttributedString:text];
+    _rendering = NO;
+    [_mirror replaceCharactersInRange:NSMakeRange(start, old) withString:text.string];
+}
+
+/// Shows what an edit did, and any list numbers that moved because of it.
+- (void)show:(WEChange *)change {
+    NSArray<NSString *> *before = _labels ?: [self labelsBefore:change];
+    NSMutableArray *labels = [[_builder labelsFor:_editor.paragraphs] mutableCopy];
+    _labels = labels;
+    [self render:change.first removing:change.removed adding:change.inserted];
+    for (NSUInteger i = 0; i < labels.count; i++) {
+        if (i >= change.first && i < change.first + change.inserted)
+            continue;
+        NSUInteger was = i < change.first ? i : i - change.inserted + change.removed;
+        if (was < before.count && ![before[was] isEqualToString:labels[i]])
+            [self render:i removing:1 adding:1];
+    }
+    NSUInteger at = [_map indexAt:change.caret];
+    _view.selectedRange = NSMakeRange(at, 0);
+    [_view scrollRangeToVisible:_view.selectedRange];
+}
+
+/// The labels as they are on screen, before the first edit has made us keep them.
+- (NSArray<NSString *> *)labelsBefore:(WEChange *)change {
+    return [_builder labelsFor:_document.paragraphs];
+}
+
+#pragma mark - From screen to paragraphs
+
+- (void)changed {
+    [self.delegate sessionChanged];
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(saveNow) object:nil];
+    NSTimeInterval wait = MAX(kSaveAfter, _lastSave + kSaveEvery - CACurrentMediaTime());
+    [self performSelector:@selector(saveNow) withObject:nil afterDelay:wait];
+}
+
+/// The whole edit done by us, for what the text view must not do by itself: new paragraphs,
+/// joining them, and deletions that touch a list label.
+- (BOOL)apply:(NSRange)range with:(NSString *)words typing:(BOOL)typing {
+    WEPosition from = [_map positionAt:range.location];
+    WEPosition to = range.length ? [_map positionAt:NSMaxRange(range)] : from;
+    WEChange *change = nil;
+    NSString *why = [_editor refusalFrom:from to:to];
+    if (!why) {
+        if (!words.length && range.length && [_map rangeIsDecoration:range])
+            change = [_editor removeListFrom:from.block]; // backspace at the start of a list item
+        else
+            change = [_editor replaceFrom:from to:to with:words typing:typing];
+    }
+    if (!change) {
+        if (why)
+            [self.delegate sessionRefused:why];
+        return NO;
+    }
+    [self show:change];
+    [self changed];
+    return YES;
+}
+
+- (BOOL)textView:(UITextView *)textView
+    shouldChangeTextInRange:(NSRange)range
+            replacementText:(NSString *)text {
+    [self.delegate sessionWillEdit];
+    WEPosition from = [_map positionAt:range.location];
+    WEPosition to = range.length ? [_map positionAt:NSMaxRange(range)] : from;
+    NSString *why = [_editor refusalFrom:from to:to];
+    if (why) {
+        [self.delegate sessionRefused:why];
+        return NO;
+    }
+    NSRange block = [_map rangeOfBlock:from.block];
+    NSUInteger own = [_map indexAt:WEAt(from.block, 0)];
+    // Plain typing inside one paragraph is left to the text view, which keeps autocorrect and
+    // input methods working; storage tells us what it did.
+    BOOL inside =
+        from.block == to.block && range.location >= own && NSMaxRange(range) < NSMaxRange(block);
+    if (inside && [text rangeOfString:@"\n"].location == NSNotFound)
+        return YES;
+    [self apply:range with:text typing:YES];
+    return NO;
+}
+
+- (void)textStorage:(NSTextStorage *)storage
+    didProcessEditing:(NSTextStorageEditActions)actions
+                range:(NSRange)edited
+       changeInLength:(NSInteger)delta {
+    if (_rendering || !(actions & NSTextStorageEditedCharacters))
+        return;
+    NSRange old = NSMakeRange(edited.location, edited.length - delta);
+    NSString *was = [_mirror substringWithRange:old];
+    NSString *now = [storage.string substringWithRange:edited];
+    [_mirror replaceCharactersInRange:old withString:now];
+    // The range can be wider than what changed: keep only the difference.
+    NSUInteger head = 0, tail = 0;
+    while (head < was.length && head < now.length &&
+           [was characterAtIndex:head] == [now characterAtIndex:head])
+        head++;
+    while (tail < was.length - head && tail < now.length - head &&
+           [was characterAtIndex:was.length - 1 - tail] ==
+               [now characterAtIndex:now.length - 1 - tail])
+        tail++;
+    NSRange gone = NSMakeRange(old.location + head, was.length - head - tail);
+    NSString *came = [now substringWithRange:NSMakeRange(head, now.length - head - tail)];
+    if (!gone.length && !came.length)
+        return;
+    WEPosition from = [_map positionAt:gone.location];
+    WEPosition to = gone.length ? [_map positionAt:NSMaxRange(gone)] : from;
+    NSRange covered = [_map rangeOfBlock:from.block];
+    NSUInteger decoration = [_map indexAt:WEAt(from.block, 0)] - covered.location;
+    WEChange *change =
+        from.block == to.block ? [_editor replaceFrom:from to:to with:came typing:YES] : nil;
+    // The block on screen grew or shrank with the edit.
+    NSUInteger length = covered.length + came.length - gone.length;
+    [_map replaceBlocks:NSMakeRange(from.block, 1) lengths:&length decorations:&decoration count:1];
+    BOOL matches = NO;
+    if (change && change.inserted == 1) {
+        NSString *model = [_editor.paragraphs[from.block] text];
+        NSUInteger start = covered.location + decoration;
+        matches = start + model.length + 1 == covered.location + length &&
+                  model.length == length - decoration - 1;
+    }
+    NSUInteger block = from.block;
+    // Storage must not be changed from here: redraw afterwards if the screen needs it, such as
+    // after typing at the start of a paragraph, which takes the look of the one above.
+    BOOL redraw = !matches || from.offset == 0;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (redraw && !self->_view.markedTextRange) {
+            NSRange cursor = self->_view.selectedRange;
+            if (!self->_labels)
+                self->_labels = [[self->_builder labelsFor:self->_editor.paragraphs] mutableCopy];
+            [self render:block removing:1 adding:1];
+            self->_view.selectedRange =
+                NSMakeRange(MIN(cursor.location, self->_view.textStorage.length), 0);
+        }
+        [self changed];
+    });
+}
+
+- (BOOL)replace:(NSRange)range with:(NSString *)words {
+    return [self apply:range with:words typing:NO];
+}
+
+- (BOOL)canUndo {
+    return _editor.canUndo;
+}
+
+- (BOOL)canRedo {
+    return _editor.canRedo;
+}
+
+- (void)step:(BOOL)back {
+    [_view unmarkText]; // finish what an input method is composing
+    if (!_labels)
+        _labels = [[_builder labelsFor:_editor.paragraphs] mutableCopy];
+    WEChange *change = back ? [_editor undo] : [_editor redo];
+    if (!change)
+        return;
+    [_view.inputDelegate textWillChange:_view];
+    [self show:change];
+    [_view.inputDelegate textDidChange:_view];
+    [self changed];
+}
+
+- (void)undo {
+    [self step:YES];
+}
+
+- (void)redo {
+    [self step:NO];
+}
+
+#pragma mark - Copy and paste
+
+- (void)copySelection {
+    NSRange range = _view.selectedRange;
+    if (!range.length)
+        return;
+    WEPosition from = [_map positionAt:range.location];
+    WEPosition to = [_map positionAt:NSMaxRange(range)];
+    UIPasteboard *board = [UIPasteboard generalPasteboard];
+    board.string = [_editor textFrom:from to:to];
+    sCopied = [_editor fragmentFrom:from to:to];
+    sCopiedAt = board.changeCount;
+}
+
+- (void)cutSelection {
+    [self.delegate sessionWillEdit];
+    [self copySelection];
+    [self apply:_view.selectedRange with:@"" typing:NO];
+}
+
+- (void)pasteOverSelection {
+    UIPasteboard *board = [UIPasteboard generalPasteboard];
+    NSString *words = board.string;
+    if (!words.length)
+        return;
+    [self.delegate sessionWillEdit];
+    NSRange range = _view.selectedRange;
+    if (!sCopied.count || board.changeCount != sCopiedAt) { // from another app: the words only
+        [self apply:range with:words typing:NO];
+        return;
+    }
+    WEPosition from = [_map positionAt:range.location];
+    WEPosition to = range.length ? [_map positionAt:NSMaxRange(range)] : from;
+    NSString *why = [_editor refusalFrom:from to:to];
+    if (why) {
+        [self.delegate sessionRefused:why];
+        return;
+    }
+    if (!_labels)
+        _labels = [[_builder labelsFor:_editor.paragraphs] mutableCopy];
+    WEChange *change = [_editor replaceFrom:from to:to withFragment:sCopied];
+    if (change) {
+        [self show:change];
+        [self changed];
+    }
+}
+
+#pragma mark - Saving
+
+- (void)saveNow {
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(saveNow) object:nil];
+    NSUInteger changes = _editor.changes;
+    if (changes == _saved)
+        return;
+    _lastSave = CACurrentMediaTime();
+    NSArray *paragraphs = [_editor.paragraphs copy]; // never changed in place, so safe to share
+    NSData *data = _data;
+    NSString *path = [_store pathOfDocument:_identifier];
+    NSString *versions = _keptVersion ? nil : [_store versionsFolderOfDocument:_identifier];
+    _keptVersion = YES;
+    __block UIBackgroundTaskIdentifier task =
+        [[UIApplication sharedApplication] beginBackgroundTaskWithExpirationHandler:^{
+            [[UIApplication sharedApplication] endBackgroundTask:task];
+        }];
+    dispatch_async(_saving, ^{
+        NSError *error = nil;
+        BOOL saved = WESaveParagraphs(data, paragraphs, path, versions, [NSDate date], &error);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (saved) {
+                self->_saved = changes;
+                [self->_store touchDocument:self->_identifier];
+            } else {
+                self->_keptVersion = versions ? NO : self->_keptVersion;
+                [self.delegate
+                    sessionRefused:[NSString stringWithFormat:@"Not saved: %@",
+                                                              error.localizedDescription]];
+            }
+            [[UIApplication sharedApplication] endBackgroundTask:task];
+        });
+    });
+}
+
+@end

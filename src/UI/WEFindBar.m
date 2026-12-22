@@ -1,6 +1,7 @@
 #import "WEFindBar.h"
 
 static const CGFloat kButtons = 280; // the count and the three buttons
+static const CGFloat kRow = 44;
 
 @interface WEFindBar () <UISearchBarDelegate>
 @end
@@ -8,6 +9,8 @@ static const CGFloat kButtons = 280; // the count and the three buttons
 @implementation WEFindBar {
     UISearchBar *_field;
     UILabel *_count;
+    UITextField *_replacement;
+    UIView *_replaceRow;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -15,7 +18,8 @@ static const CGFloat kButtons = 280; // the count and the three buttons
     if (!self)
         return nil;
     self.backgroundColor = [UIColor colorWithWhite:0.94 alpha:1];
-    CGFloat width = frame.size.width, height = frame.size.height;
+    CGFloat width = frame.size.width, height = kRow;
+    self.clipsToBounds = YES;
     _field = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, width - kButtons, height)];
     _field.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     _field.searchBarStyle = UISearchBarStyleMinimal;
@@ -31,17 +35,52 @@ static const CGFloat kButtons = 280; // the count and the three buttons
     [self addButton:@"\u25B2" at:width - 180 width:50 action:@selector(previous)];
     [self addButton:@"\u25BC" at:width - 130 width:50 action:@selector(next)];
     [self addButton:@"Done" at:width - 76 width:70 action:@selector(done)];
+
+    _replaceRow = [[UIView alloc] initWithFrame:CGRectMake(0, kRow, width, kRow)];
+    _replaceRow.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    _replacement = [[UITextField alloc] initWithFrame:CGRectMake(10, 7, width - kButtons - 10, 30)];
+    _replacement.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    _replacement.borderStyle = UITextBorderStyleRoundedRect;
+    _replacement.placeholder = @"Replace with";
+    [_replaceRow addSubview:_replacement];
+    [self addSubview:_replaceRow];
+    [_replaceRow addSubview:[self buttonNamed:@"Replace"
+                                           at:width - 230
+                                        width:100
+                                       action:@selector(replaceOne)]];
+    [_replaceRow addSubview:[self buttonNamed:@"All"
+                                           at:width - 110
+                                        width:80
+                                       action:@selector(replaceAll)]];
     return self;
 }
 
-- (void)addButton:(NSString *)title at:(CGFloat)x width:(CGFloat)width action:(SEL)action {
+- (UIButton *)buttonNamed:(NSString *)title at:(CGFloat)x width:(CGFloat)width action:(SEL)action {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
-    button.frame = CGRectMake(x, 0, width, self.bounds.size.height);
+    button.frame = CGRectMake(x, 0, width, kRow);
     button.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
     button.titleLabel.font = [UIFont systemFontOfSize:17];
     [button setTitle:title forState:UIControlStateNormal];
     [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
-    [self addSubview:button];
+    return button;
+}
+
+- (void)addButton:(NSString *)title at:(CGFloat)x width:(CGFloat)width action:(SEL)action {
+    [self addSubview:[self buttonNamed:title at:x width:width action:action]];
+}
+
+- (void)setReplacing:(BOOL)replacing {
+    CGRect frame = self.frame;
+    frame.size.height = replacing ? 2 * kRow : kRow;
+    self.frame = frame;
+}
+
+- (void)replaceOne {
+    [self.delegate findBarReplaceWith:_replacement.text ?: @"" all:NO];
+}
+
+- (void)replaceAll {
+    [self.delegate findBarReplaceWith:_replacement.text ?: @"" all:YES];
 }
 
 - (void)start {
@@ -76,6 +115,7 @@ static const CGFloat kButtons = 280; // the count and the three buttons
 
 - (void)done {
     [_field resignFirstResponder];
+    [_replacement resignFirstResponder];
     [self.delegate findBarClosed];
 }
 

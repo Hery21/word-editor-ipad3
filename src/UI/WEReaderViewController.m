@@ -1,8 +1,9 @@
 #import "WEReaderViewController.h"
 
+#import "WEEditSession.h"
 #import "WEFindBar.h"
 #import "WEScrollMeter.h"
-#import "WETextBuilder.h"
+#import "WEVersionsViewController.h"
 #import <QuartzCore/QuartzCore.h>
 
 static const CGFloat kMargin = 48;
@@ -38,16 +39,17 @@ static const NSUInteger kLayoutSlice = 1500;
 
 @end
 
-@interface WEReaderViewController () <WEFindBarDelegate>
+@interface WEReaderViewController () <WEFindBarDelegate, WEEditSessionDelegate>
 @end
 
 @implementation WEReaderViewController {
     WEDocumentStore *_store;
     WEStoredDocument *_document;
-    UITextView *_textView;
-    NSMutableAttributedString *_original; // what is shown, without any find highlight
-    NSMutableArray<NSNumber *> *_blockStarts;
-    NSMutableArray<WEHeading *> *_headings;
+    WETextView *_textView;
+    WEEditSession *_session;
+    BOOL _loaded; // every block is on screen
+    NSString *_readOnly;
+    NSAttributedString *_under; // what the highlight covers, to put back
     dispatch_queue_t _building;
     WEFindBar *_findBar;
     NSMutableArray<NSValue *> *_matches;
@@ -77,22 +79,14 @@ static const NSUInteger kLayoutSlice = 1500;
     self.view.backgroundColor = [UIColor whiteColor];
     self.navigationController.navigationBar.translucent = NO;
 
-    _textView = [[UITextView alloc] initWithFrame:self.view.bounds];
+    _textView = [[WETextView alloc] initWithFrame:self.view.bounds];
     _textView.editable = NO;
     _textView.textContainerInset = UIEdgeInsetsMake(24, kMargin, 24, kMargin);
     _textView.layoutManager.allowsNonContiguousLayout = YES; // D18
     _textView.text = @"Opening...";
     [self.view addSubview:_textView];
 
-    self.navigationItem.rightBarButtonItems = @[
-        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemSearch
-                                                      target:self
-                                                      action:@selector(find)],
-        [[UIBarButtonItem alloc] initWithTitle:@"Headings"
-                                         style:UIBarButtonItemStylePlain
-                                        target:self
-                                        action:@selector(showHeadings:)]
-    ];
+    [self buttons];
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(remember)
                                                  name:UIApplicationWillResignActiveNotification
@@ -131,7 +125,7 @@ static const NSUInteger kFirstBlocks = 80;
         WETextBuilder *builder = [[WETextBuilder alloc] initWithDocument:document width:width];
         WEBuiltText *start = [builder buildNext:first];
         dispatch_async(dispatch_get_main_queue(), ^{
-            [self showStart:start of:document];
+            [self showStart:start of:document builder:builder data:data];
             [CATransaction flush];
             CFTimeInterval shown = CACurrentMediaTime();
             dispatch_async(self->_building, ^{
@@ -145,8 +139,8 @@ static const NSUInteger kFirstBlocks = 80;
                                          @"opened %lu blocks, %lu characters: first text %.2f s "
                                          @"(read %.2f), all %.2f s, adding the rest froze %.2f\n",
                                          (unsigned long)document.paragraphs.count,
-                                         (unsigned long)self->_original.length, shown - began,
-                                         read - began, CACurrentMediaTime() - began,
+                                         (unsigned long)self->_textView.textStorage.length,
+                                         shown - began, read - began, CACurrentMediaTime() - began,
                                          CACurrentMediaTime() - ready]];
                 });
             });
@@ -154,28 +148,203 @@ static const NSUInteger kFirstBlocks = 80;
     });
 }
 
-- (void)showStart:(WEBuiltText *)start of:(WEDocument *)document {
-    _original = [start.text mutableCopy];
-    _blockStarts = [start.blockStarts mutableCopy];
-    _headings = [start.headings mutableCopy];
-    _textView.attributedText = start.text;
+- (void)showStart:(WEBuiltText *)start
+               of:(WEDocument *)document
+          builder:(WETextBuilder *)builder
+             data:(NSData *)data {
+    _session = [[WEEditSession alloc] initWithTextView:_textView
+                                              document:document
+                                               builder:builder
+                                                  data:data
+                                                 store:_store
+                                            identifier:_document.identifier];
+    _session.delegate = self;
+    [_session append:start];
     _laid = 0;
-    self.navigationItem.prompt = document.readOnlyMessage;
+    _readOnly = document.readOnlyMessage;
+    self.navigationItem.prompt = _readOnly;
     [self goToBlock:_document.position];
 }
 
 - (void)append:(WEBuiltText *)rest {
-    [_original appendAttributedString:rest.text];
-    [_blockStarts addObjectsFromArray:rest.blockStarts];
-    [_headings addObjectsFromArray:rest.headings];
-    [_textView.textStorage appendAttributedString:rest.text];
+    [_session append:rest];
+    _loaded = YES;
+    [self buttons];
     if (_words.length)
         [self findAll];
     [self layOutAhead];
 }
 
-/// Lays out the rest of the text a slice at a time, so scrolling only has to draw and every place
-/// has its true position. Waits while a finger or a scroll is moving the text.
+#pragma mark - Buttons
+
+- (UIBarButtonItem *)button:(NSString *)title action:(SEL)action {
+    return [[UIBarButtonItem alloc] initWithTitle:title
+                                            style:UIBarButtonItemStylePlain
+                                           target:self
+                                           action:action];
+}
+
+/// Right to left: the first is at the edge.
+- (void)buttons {
+    UIBarButtonItem *find =
+        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemSearch
+                                                      target:self
+                                                      action:@selector(find)];
+    UIBarButtonItem *headings = [self button:@"Headings" action:@selector(showHeadings:)];
+    if (_textView.editable) {
+        UIBarButtonItem *undo = [self button:@"Undo" action:@selector(undo)];
+        UIBarButtonItem *redo = [self button:@"Redo" action:@selector(redo)];
+        undo.enabled = _session.canUndo;
+        redo.enabled = _session.canRedo;
+        self.navigationItem.rightBarButtonItems =
+            @[ [self button:@"Done" action:@selector(done)], redo, undo, find, headings ];
+        return;
+    }
+    UIBarButtonItem *edit = [self button:@"Edit" action:@selector(edit)];
+    UIBarButtonItem *share =
+        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAction
+                                                      target:self
+                                                      action:@selector(more:)];
+    edit.enabled = _loaded && !_readOnly;
+    share.enabled = _loaded;
+    self.navigationItem.rightBarButtonItems = @[ edit, share, find, headings ];
+}
+
+- (void)edit {
+    _textView.editable = YES;
+    [_findBar setReplacing:YES];
+    [self placeText];
+    [self buttons];
+    // Start typing where the reader is, not at the top.
+    CGPoint top = CGPointMake(0, _textView.contentOffset.y);
+    NSUInteger character = [_textView.layoutManager characterIndexForPoint:top
+                                                           inTextContainer:_textView.textContainer
+                                  fractionOfDistanceBetweenInsertionPoints:NULL];
+    [_textView becomeFirstResponder];
+    _textView.selectedRange = NSMakeRange(character, 0);
+}
+
+- (void)done {
+    [_textView resignFirstResponder];
+    _textView.editable = NO;
+    [_findBar setReplacing:NO];
+    [self placeText];
+    [self buttons];
+    [_session saveNow];
+}
+
+- (void)undo {
+    [self show:NSMakeRange(0, 0)];
+    [_session undo];
+}
+
+- (void)redo {
+    [self show:NSMakeRange(0, 0)];
+    [_session redo];
+}
+
+- (void)sessionChanged {
+    NSArray *buttons = self.navigationItem.rightBarButtonItems;
+    if (_textView.editable && buttons.count == 5) {
+        [buttons[2] setEnabled:_session.canUndo];
+        [buttons[1] setEnabled:_session.canRedo];
+    }
+}
+
+- (void)sessionWillEdit {
+    [self show:NSMakeRange(0, 0)];
+}
+
+- (void)sessionRefused:(NSString *)why {
+    if (self.presentedViewController)
+        return;
+    UIAlertController *alert =
+        [UIAlertController alertControllerWithTitle:nil
+                                            message:why
+                                     preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"OK"
+                                              style:UIAlertActionStyleDefault
+                                            handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+/// Older versions, and ways to get the file out.
+- (void)more:(UIBarButtonItem *)button {
+    UIAlertController *sheet =
+        [UIAlertController alertControllerWithTitle:nil
+                                            message:nil
+                                     preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak typeof(self) weakSelf = self;
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Older versions"
+                                              style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction *action) {
+                                                [weakSelf showVersions];
+                                            }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Send to PC"
+                                              style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction *action) {
+                                                [weakSelf sendToPC];
+                                            }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Share..."
+                                              style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction *action) {
+                                                [weakSelf share:button];
+                                            }]];
+    sheet.popoverPresentationController.barButtonItem = button;
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+
+- (void)showVersions {
+    [self.navigationController
+        pushViewController:[[WEVersionsViewController alloc] initWithStore:_store
+                                                                  document:_document.identifier]
+                  animated:YES];
+}
+
+/// A copy of the file under the document's title, in `folder`.
+- (NSString *)copyInto:(NSString *)folder {
+    NSFileManager *files = [NSFileManager defaultManager];
+    NSString *name = [[_document.title stringByReplacingOccurrencesOfString:@"/" withString:@"-"]
+        stringByAppendingPathExtension:@"docx"];
+    NSString *copy = [folder stringByAppendingPathComponent:name];
+    [files createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:NULL];
+    [files removeItemAtPath:copy error:NULL];
+    BOOL copied = [files copyItemAtPath:[_store pathOfDocument:_document.identifier]
+                                 toPath:copy
+                                  error:NULL];
+    return copied ? copy : nil;
+}
+
+- (void)sendToPC {
+    BOOL sent = [self copyInto:@"/var/mobile/Media/WordEditor/Outbox"] != nil;
+    [self sessionRefused:sent ? @"Ready. On the PC, run ./pull-docs.sh"
+                              : @"Could not copy the file."];
+}
+
+- (void)share:(UIBarButtonItem *)button {
+    NSString *copy = [self copyInto:NSTemporaryDirectory()];
+    if (!copy)
+        return;
+    UIActivityViewController *share =
+        [[UIActivityViewController alloc] initWithActivityItems:@[ [NSURL fileURLWithPath:copy] ]
+                                          applicationActivities:nil];
+    share.popoverPresentationController.barButtonItem = button;
+    [self presentViewController:share animated:YES completion:nil];
+}
+
+- (void)findBarReplaceWith:(NSString *)words all:(BOOL)all {
+    if (!_textView.editable || !_matches.count)
+        return;
+    NSArray<NSValue *> *targets = all ? [_matches copy] : @[ _matches[_match] ];
+    [self show:NSMakeRange(0, 0)];
+    // From the end, so that the earlier places stay where they are.
+    // shortcut: each replacement is its own undo step; group them if Replace All is used much
+    for (NSValue *target in targets.reverseObjectEnumerator)
+        if (![_session replace:target.rangeValue with:words])
+            break;
+    [self findBarSearchFor:_words];
+}
+
 - (void)layOutAhead {
     if (_laying)
         return;
@@ -185,11 +354,13 @@ static const NSUInteger kFirstBlocks = 80;
     [self layOutSlice];
 }
 
+/// Lays out the rest of the text a slice at a time, so scrolling only has to draw and every place
+/// has its true position. Waits while a finger or a scroll is moving the text.
 - (void)layOutSlice {
     NSUInteger length = _textView.textStorage.length;
     if (_laid >= length || !_textView.window) {
         _laying = NO;
-        if (_laid >= length && _blockStarts.count > kFirstBlocks) {
+        if (_laid >= length && _loaded) {
             _meter.note = @"All laid out.";
             [_meter log:[NSString stringWithFormat:@"laid out %lu characters in %.1f s, longest "
                                                    @"slice %.0f ms",
@@ -253,25 +424,22 @@ static const NSUInteger kFirstBlocks = 80;
 }
 
 - (void)goToBlock:(NSInteger)block {
-    if (block > 0 && (NSUInteger)block < _blockStarts.count)
-        [self goToLocation:_blockStarts[block].unsignedIntegerValue down:0];
+    if (block > 0)
+        [self goToLocation:[_session startOfBlock:block] down:0];
 }
 
 /// The block at the top of the screen, kept for next time.
 - (void)remember {
-    if (!_blockStarts)
+    [_session saveNow];
+    if (!_session)
         return;
     CGPoint top =
         CGPointMake(0, MAX(0, _textView.contentOffset.y - _textView.textContainerInset.top + 1));
     NSUInteger character = [_textView.layoutManager characterIndexForPoint:top
                                                            inTextContainer:_textView.textContainer
                                   fractionOfDistanceBetweenInsertionPoints:NULL];
-    NSInteger block = 0;
-    while ((NSUInteger)block + 1 < _blockStarts.count &&
-           _blockStarts[block + 1].unsignedIntegerValue <= character)
-        block++;
-    _document.position = block;
-    [_store setPosition:block ofDocument:_document.identifier];
+    _document.position = [_session blockAt:character];
+    [_store setPosition:_document.position ofDocument:_document.identifier];
 }
 
 - (void)viewDidAppear:(BOOL)animated {
@@ -289,13 +457,13 @@ static const NSUInteger kFirstBlocks = 80;
 
 - (void)showHeadings:(UIBarButtonItem *)button {
     WEHeadingsViewController *list = [[WEHeadingsViewController alloc] init];
-    list.headings = _headings;
+    list.headings = [_session headings];
     __weak typeof(self) weakSelf = self;
     list.chosen = ^(WEHeading *heading) {
         // Jump once the list is gone: the text view ignores some of what it is told before.
         [weakSelf dismissViewControllerAnimated:YES
                                      completion:^{
-                                         [weakSelf goToLocation:heading.location down:0];
+                                         [weakSelf goToBlock:heading.block];
                                      }];
     };
     list.modalPresentationStyle = UIModalPresentationPopover;
@@ -315,6 +483,7 @@ static const NSUInteger kFirstBlocks = 80;
         [[WEFindBar alloc] initWithFrame:CGRectMake(0, 0, bounds.size.width, kFindBarHeight)];
     _findBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     _findBar.delegate = self;
+    [_findBar setReplacing:_textView.editable];
     [self.view addSubview:_findBar];
     [self placeText];
     [_findBar start];
@@ -331,7 +500,7 @@ static const NSUInteger kFirstBlocks = 80;
 
 - (void)findAll {
     _matches = [NSMutableArray array];
-    NSString *all = _original.string;
+    NSString *all = _textView.textStorage.string;
     NSRange from = NSMakeRange(0, all.length);
     while (_words.length && from.length) {
         NSRange found = [all rangeOfString:_words options:NSCaseInsensitiveSearch range:from];
@@ -372,13 +541,20 @@ static const NSUInteger kFirstBlocks = 80;
 
 /// Highlights `range`, taking the highlight off the one before, and brings it into view.
 - (void)show:(NSRange)range {
-    if (_found.length && NSMaxRange(_found) <= _textView.textStorage.length)
-        [_textView.textStorage
-            replaceCharactersInRange:_found
-                withAttributedString:[_original attributedSubstringFromRange:_found]];
+    NSTextStorage *storage = _textView.textStorage;
+    if (_under && NSMaxRange(_found) <= storage.length) {
+        [_under enumerateAttributesInRange:NSMakeRange(0, _under.length)
+                                   options:0
+                                usingBlock:^(NSDictionary *attributes, NSRange part, BOOL *stop) {
+                                    part.location += self->_found.location;
+                                    [storage setAttributes:attributes range:part];
+                                }];
+    }
+    _under = nil;
     _found = range;
     if (!range.length)
         return;
+    _under = [storage attributedSubstringFromRange:range];
     [_textView.textStorage addAttribute:NSBackgroundColorAttributeName
                                   value:[UIColor orangeColor]
                                   range:range];
@@ -387,7 +563,7 @@ static const NSUInteger kFirstBlocks = 80;
 
 /// Between the find bar and the keyboard: nothing found can hide behind either.
 - (void)placeText {
-    CGFloat top = _findBar ? kFindBarHeight : 0;
+    CGFloat top = _findBar ? _findBar.frame.size.height : 0;
     CGSize size = self.view.bounds.size;
     CGRect frame =
         CGRectMake(0, top, size.width, MAX(kFindBarHeight, size.height - top - _keyboard));
@@ -409,6 +585,8 @@ static const NSUInteger kFirstBlocks = 80;
     [self placeText];
     if (_found.length)
         [self goToLocation:_found.location down:0.33];
+    else if (_textView.editable)
+        [_textView scrollRangeToVisible:_textView.selectedRange];
 }
 
 - (void)viewWillTransitionToSize:(CGSize)size
