@@ -1,6 +1,7 @@
 #import "WEParagraph.h"
 
 #import "WEBlockIndex.h"
+#import "WEBodyWriter.h"
 
 #include <string.h>
 
@@ -453,13 +454,14 @@ static void AddRunText(NSMutableData *out, NSString *text) {
 
 @implementation WEParagraph
 
-@synthesize preservesSpace = _preservesSpace, lock = _lock, original = _original,
+@synthesize block = _block, preservesSpace = _preservesSpace, lock = _lock, original = _original,
             attributes = _attributes, properties = _properties, text = _text, runs = _runs,
             atoms = _atoms, markers = _markers;
 
 + (instancetype)paragraphWithProperties:(NSData *)properties {
     WEParagraph *p = [[self alloc] init];
     p.properties = properties;
+    p.block = WEBodyNew;
     p.text = [NSMutableString string];
     p.runs = [NSMutableArray array];
     p.atoms = [NSMutableArray array];
@@ -496,6 +498,7 @@ static void AddRunText(NSMutableData *out, NSString *text) {
 - (id)copyWithZone:(NSZone *)zone {
     WEParagraph *p = [[WEParagraph allocWithZone:zone] init];
     p.lock = _lock;
+    p.block = _block;
     p.preservesSpace = _preservesSpace;
     p.original = _original;
     p.attributes = _attributes;
@@ -667,6 +670,7 @@ NSArray<WEParagraph *> *WEParagraphsOfBody(NSData *document) {
             [p.atoms removeAllObjects];
             [p.markers removeAllObjects];
         }
+        p.block = (long)i;
         [paragraphs addObject:p];
     }
     WEBlockIndexFree(&index);

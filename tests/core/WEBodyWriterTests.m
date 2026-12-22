@@ -105,3 +105,20 @@ RDTest(bodyWriterRefusesAPieceThatIsNotOneBlock) {
         RDAssertEqualInt(WEBodyWriteNotOneBlock, StatusOfPieces(pieces, 3));
     }
 }
+
+RDTest(bodyWriterNeverLosesASectionBreakInsideAParagraph) {
+    const char *original = HEAD "<w:p><w:pPr><w:sectPr/></w:pPr></w:p>" SECT TAIL;
+    WEBlockIndex index;
+    WEBlockIndexBuild(&index, (const uint8_t *)original, strlen(original));
+    uint8_t *bytes = NULL;
+    size_t length = 0;
+    WEBodyPiece removed[] = {Keep(1)};
+    RDAssertEqualInt(WEBodyWriteSectionLost,
+                     WEBodyWrite((const uint8_t *)original, strlen(original), &index, removed, 1,
+                                 &bytes, &length));
+    WEBodyPiece emptied[] = {Put(0, "<w:p/>"), Keep(1)};
+    RDAssertEqualInt(WEBodyWriteSectionLost,
+                     WEBodyWrite((const uint8_t *)original, strlen(original), &index, emptied, 2,
+                                 &bytes, &length));
+    WEBlockIndexFree(&index);
+}

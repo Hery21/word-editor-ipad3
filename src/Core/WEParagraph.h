@@ -50,6 +50,7 @@ typedef enum {
   @private
     WELock _lock;
     BOOL _preservesSpace;
+    long _block;
     NSData *_original;
     NSData *_attributes;
     NSData *_properties;
@@ -69,6 +70,8 @@ typedef enum {
 @property (nonatomic, assign) WELock lock;
 /// Whether a <w:t> with no xml:space of its own keeps its outer spaces.
 @property (nonatomic, assign) BOOL preservesSpace;
+/// Which block of the body it was read from, or WEBodyNew.
+@property (nonatomic, assign) long block;
 /// The bytes it was read from; nil for a new paragraph.
 @property (nonatomic, retain, nullable) NSData *original;
 /// The attributes of <w:p>, with their leading space; nil if none.
