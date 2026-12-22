@@ -36,7 +36,7 @@ To run the plan again after `make format` changed files, commit the formatting f
 
 ## 3. Mutation checks
 
-A guard is only tested if breaking it makes a test fail. For each line: `python3 -I tools/mutate.py <file> "<label>" "<old>" "<new>"`, then confirm a test fails and the file is restored afterwards (`git status` clean).
+A guard is only tested if breaking it makes a test fail. For each line: `python3 -I tools/mutate.py <file> "<label>" "<old>" "<new>"`. Read what it prints: `caught by ...` or `CRASHED` is good; `SURVIVED` means no test noticed (the script still exits 0); `NOT APPLIED` means the text was not found once, so find the line again. Afterwards `git status` must be clean.
 
 ### 1.3 `WEPackageCheck` (exact text: from the assistant's sandbox, where all 29 of its mutations were caught)
 
@@ -53,6 +53,20 @@ A guard is only tested if breaking it makes a test fail. For each line: `python3
 
 If clang-format rewrapped a line, use the new text.
 
+### 1.5 `WEZipWriter` (exact text: 24 of its 25 sandbox mutations were caught; the 25th changed nothing a test could see)
+
+- [ ] Record signature: `if (length < CentralSize || U32(b) != 0x02014b50)` -> `if (length < CentralSize)`
+- [ ] Record length: `if (length != CentralSize + r->nameLength + r->extraLength + U16(b + 32))` -> `if (0)`
+- [ ] Repeated name: `if (n == r->nameLength && memcmp(other + CentralSize, b + CentralSize, n) == 0)` -> `if (memcmp(other + CentralSize, b + CentralSize, n) == 0)`
+- [ ] Entry limit: `if (w->count == MaxEntries)` -> `if (w->count > MaxEntries)`
+- [ ] Flag bit 3 cleared: `(uint16_t)(r.flags & ~8u)` -> `r.flags`
+- [ ] Encrypted copy refused: `(r.flags & 1) || (r.method != 0 && r.method != 8)` -> `(r.method != 0 && r.method != 8)`
+- [ ] Stored size checked: `if (storedLength != r.compressedSize ||` -> `if (0 &&`
+- [ ] New content keeps only the UTF-8 flag: `(uint16_t)(r.flags & 0x0800), 8,` -> `r.flags, 8,`
+- [ ] New offset written: `Put32(c + 42, offset);` -> remove the line
+- [ ] A failure is final: `writer->failure = status;` -> remove the line
+- [ ] RDZipArchive: in `centralRecordForEntry:error:`, `_data.length - entry->centralOffset < entry->centralLength` -> `0`. **Expected to survive**: no test can make a record run past the end, as the reader refuses such files first. Note the result; it is a second line of defence
+
 ### 1.1, 1.2, 1.4 (pick the lines in the committed code)
 
 - [ ] 1.1 `WEXMLScanner`: refusing a DOCTYPE, the depth limit, a mismatched end tag, a bad entity, text outside the root
@@ -62,7 +76,8 @@ If clang-format rewrapped a line, use the new text.
 ## 4. Read through
 
 - [ ] `WEPackageZip.m`: the parts read for the check are kept in an array until it returns, so their bytes stay valid under ARC and without it
-- [ ] `WEPackageCheck.m`: no `malloc` result is used unchecked (the sandbox failed every allocation in turn: each gave `WEPackageRefusalOutOfMemory`, nothing leaked)
+- [ ] `WEZipRewrite.m`: every early return frees the writer, and the result takes over the writer's buffer (`freeWhenDone:YES`), so nothing leaks or is freed twice
+- [ ] `WEPackageCheck.m` and `WEZipWriter.m`: no `malloc` result is used unchecked (the sandbox failed every allocation in turn: each gave `WEPackageRefusalOutOfMemory`, nothing leaked)
 - [ ] Nothing in `src/Core/` breaks the Core rules in `PLAN.md` (no blocks, no `@(n)`, no subscripts, no `strong`/`weak`)
 
 ## 5. Provisional decisions to confirm with the owner
@@ -74,10 +89,11 @@ The owner said "defaults for now". These are the defaults, not final decisions. 
 - [ ] A main document using a relationship id that does not exist is refused as damaged
 - [ ] A settings relationship whose part is missing is accepted (Word opens such files)
 - [ ] No file size limit until Phase 0 measures one
+- [ ] The rewritten zip: entries in their original order; unchanged ones keep their time, extra field and everything else; the changed part is deflated at the default level and dated at the save. **Open question:** the changed part also keeps its extra field, which can hold an older timestamp (the "UT" field some zip tools add; Word adds none). Ask whether to drop timestamp fields from the changed part
 
 ## 6. When everything above is ticked
 
-- [ ] In `progress/phase-1.md`, change `[~]` to `[x]` for 1.1 to 1.4, drop their *Missing: ...* notes, update "Where it stands", and add a log entry with the test count
-- [ ] In `PROGRESS.md`, update the phase 1 row (tasks done: 4 of 8)
-- [ ] Commit: `docs: record tasks 1.1 to 1.4 as checked on Linux`
+- [ ] In `progress/phase-1.md`, change `[~]` to `[x]` for 1.1 to 1.5, drop their *Missing: ...* notes, update "Where it stands", and add a log entry with the test count
+- [ ] In `PROGRESS.md`, update the phase 1 row (tasks done: 5 of 8)
+- [ ] Commit: `docs: record tasks 1.1 to 1.5 as checked on Linux`
 - [ ] Still not covered: running the Core tests **on the iPad** (`PLAN.md` risk table), which needs the owner
