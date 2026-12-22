@@ -4,29 +4,30 @@ Details: `PLAN.md`, section 8, Phase 3. Overview: [PROGRESS.md](../PROGRESS.md).
 
 ## Where it stands
 
-A first version of the reader is installed on the iPad (branch `wip/phase-3`). **Nothing of it has been seen yet.** The logic behind it is tested on the PC; the screens are only known to compile.
+The reader works on the iPad (branch `wip/phase-3`): the owner's document looks right, and headings, search and scrolling work. A few things are not yet seen (marked below). Phase 4, editing, is next.
 
 ## Tasks
 
-- [~] **3.1** Documents screen. *Missing: seen on the iPad*
-- [~] **3.2** Getting files in. *Missing: seen on the iPad*
-- [~] **3.3** `WETextBuilder`. *Missing: seen on the iPad*
-- [~] **3.4** Free fonts. *Missing: seen on the iPad*
-- [~] **3.5** Pictures. *Missing: seen on the iPad*
-- [~] **3.6** Locked blocks and read-only tables. *Missing: seen on the iPad*
-- [~] **3.7** Headings, find, last position. *Missing: seen on the iPad*
-- [~] **3.8** Messages for refused files. *Missing: seen on the iPad*
+- [~] **3.1** Documents screen. *Not yet seen: rename and delete*
+- [~] **3.2** Getting files in. *Not yet seen: "Open in" from another app (USB works)*
+- [x] **3.3** `WETextBuilder`
+- [x] **3.4** Free fonts
+- [x] **3.5** Pictures
+- [~] **3.6** Locked blocks and read-only tables. *Not yet seen: a document with a table or a content control*
+- [~] **3.7** Headings, find, last position. *Not yet seen: coming back to the last position*
+- [~] **3.8** Messages for refused files. *Not yet seen: a refused file*
 
 ## Done when
 
-- [ ] The long document opens within the target time
-- [ ] It scrolls without visible stutter
-- [ ] The owner's documents are readable
+- [x] The long document opens within the target time
+- [x] It scrolls without visible stutter
+- [x] The owner's documents are readable
 
 ## Log
 
 Newest first.
 
+- **Dec 23 2026:** owner: scrolling is smooth after waiting. By hand: 13 of 97 frames late while the text was still being laid out, **1 of 524** afterwards. Laying out takes 5.7 to 7.1 s (the 18.5 s above was a single slower run), longest slice 41 ms. Left as it is: scrolling is a little uneven for the first few seconds after opening.
 - **Dec 23 2026:** automatic scroll on the iPad, after all text was laid out: 200 frames, **0 late**, so drawing justified text keeps up. Laying out all 365,100 characters took 18.5 s (longest slice 84 ms). Likely cause of the lag: scrolling while that is still going on. To confirm by hand: scroll after 30 s. (The second, left-aligned run had one 4.4 s frame from re-setting the text; it says nothing about scrolling.)
 - **Dec 23 2026:** owner: headings and search work, matches sometimes still behind the keyboard, scrolling still laggy (by hand: 71 of 475 frames late, worst 267 ms, taken before the text was laid out). Changed: the text view now ends above the keyboard; scroll reports keep a history; a `bench` file in `/WordEditor` makes the app scroll by itself, justified and then left aligned.
 - **Dec 23 2026:** the owner: looks right; scrolling lags, headings jump only sometimes, search does not work (needs a second tap, matches hide behind the keyboard). Changed: jumps lay out everything before the target; the text is laid out ahead in slices (D19); a find bar under the title with count, previous and next, and search as you type; room is made for the keyboard; scroll frame times are written to `/WordEditor/scroll.txt`. **Not yet seen.**
