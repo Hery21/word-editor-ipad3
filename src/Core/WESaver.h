@@ -3,6 +3,7 @@
 #import <Foundation/Foundation.h>
 
 #import "WEBodyWriter.h"
+#import "WEParagraph.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -27,6 +28,11 @@ enum { WEVersionsKept = 5 };
 /// untouched.
 BOOL WESaveDocument(NSData *original, const WEBodyPiece *pieces, size_t count, NSString *path,
                     NSString *_Nullable versions, NSDate *date, NSError **error);
+
+/// The same for the paragraphs on screen (PLAN.md 6.4 steps 1 and 2): each block of the body, in
+/// order. One that says what it said before is written as its original bytes.
+BOOL WESaveParagraphs(NSData *original, NSArray<WEParagraph *> *paragraphs, NSString *path,
+                      NSString *_Nullable versions, NSDate *date, NSError **error);
 
 /// Tests only: called with the written file before it is read back, to damage it.
 extern void (*_Nullable WESaveTestAfterWrite)(NSString *temporary);

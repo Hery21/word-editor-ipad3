@@ -156,3 +156,23 @@ BOOL WESaveDocument(NSData *original, const WEBodyPiece *pieces, size_t count, N
         DropOldVersions(versions);
     return saved;
 }
+
+BOOL WESaveParagraphs(NSData *original, NSArray<WEParagraph *> *paragraphs, NSString *path,
+                      NSString *versions, NSDate *date, NSError **error) {
+    NSUInteger count = paragraphs.count;
+    NSMutableData *pieces = [NSMutableData dataWithLength:(count + 1) * sizeof(WEBodyPiece)];
+    WEBodyPiece *piece = (WEBodyPiece *)pieces.mutableBytes;
+    NSMutableArray *kept = [NSMutableArray array]; // the new bytes must outlive the save
+    for (WEParagraph *p in paragraphs) {
+        piece->source = p.block;
+        NSData *xml = p.block == WEBodyNew ? [p XMLData] : [p changedData];
+        if (xml) {
+            [kept addObject:xml];
+            piece->bytes = (const uint8_t *)xml.bytes;
+            piece->length = xml.length;
+        }
+        piece++;
+    }
+    return WESaveDocument(original, (const WEBodyPiece *)pieces.bytes, count, path, versions, date,
+                          error);
+}
