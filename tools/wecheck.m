@@ -1,0 +1,188 @@
+// wecheck [-o folder] file.docx...   (PLAN.md task 1.7, PC only)
+// Opens each file, saves it unchanged and with one edit, and reports what differs. Never writes to
+// the input. Exit status 1 when a save breaks a promise: unchanged parts and blocks stay as they
+// were.
+#import <Foundation/Foundation.h>
+
+#import "WEPackageZip.h"
+#import "WESaver.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static const char *const Refusals[] = {"none",
+                                       "old .doc or password protected",
+                                       "not a zip file",
+                                       "damaged",
+                                       "no main document",
+                                       "several main documents",
+                                       "not a Word document",
+                                       "out of memory"};
+
+static const char *const Reasons[] = {"signed",
+                                      "macros",
+                                      "template",
+                                      "protected",
+                                      "password to modify",
+                                      "Strict format",
+                                      "unusual namespace prefix",
+                                      "other encoding"};
+
+/// Number of entries whose content differs, or -1 when the entry lists differ.
+static long DifferingEntries(RDZipArchive *a, RDZipArchive *b, NSString *mainName,
+                             BOOL *mainDiffers) {
+    if (![a.entryNames isEqualToArray:b.entryNames])
+        return -1;
+    long others = 0;
+    *mainDiffers = NO;
+    for (NSString *name in a.entryNames) {
+        NSData *x = [a dataForEntry:name error:NULL];
+        NSData *y = [b dataForEntry:name error:NULL];
+        if (x && [x isEqualToData:y])
+            continue;
+        if ([name isEqualToString:mainName])
+            *mainDiffers = YES;
+        else
+            others++;
+    }
+    return others;
+}
+
+/// A copy of the paragraph `bytes` with a marked run added at its end, or nil if it has no end tag.
+static NSData *Marked(const uint8_t *bytes, size_t length) {
+    static const char end[] = "</w:p>", run[] = "<w:r><w:t>[wecheck]</w:t></w:r>";
+    size_t n = sizeof end - 1;
+    if (length < n || memcmp(bytes + length - n, end, n) != 0)
+        return nil;
+    NSMutableData *out = [NSMutableData dataWithBytes:bytes length:length - n];
+    [out appendBytes:run length:sizeof run - 1];
+    [out appendBytes:end length:n];
+    return out;
+}
+
+static BOOL CheckFile(NSString *path, NSString *folder) {
+    printf("== %s\n", [[path lastPathComponent] UTF8String]);
+    NSData *original = [NSData dataWithContentsOfFile:path];
+    if (!original) {
+        printf("cannot read the file\n");
+        return NO;
+    }
+    WEPackageResult result;
+    RDZipArchive *archive = WEPackageCheckData(original, &result);
+    if (!archive) {
+        printf("refused: %s %s\n", Refusals[result.refusal], result.damagedPart);
+        WEPackageResultFree(&result);
+        return YES; // a refusal writes nothing
+    }
+    NSString *mainName =
+        WEPackageEntryName(archive, [NSString stringWithUTF8String:result.mainPart]);
+    NSData *document = [archive dataForEntry:mainName error:NULL];
+    size_t kinds[WEBlockOther + 1] = {0};
+    for (size_t i = 0; i < result.blocks.count; i++)
+        kinds[result.blocks.blocks[i].kind]++;
+    printf("main part %s, %lu bytes, %lu entries\n", [mainName UTF8String],
+           (unsigned long)document.length, (unsigned long)archive.entryNames.count);
+    printf("blocks: %zu paragraphs, %zu tables, %zu section, %zu markers, %zu other\n",
+           kinds[WEBlockParagraph], kinds[WEBlockTable], kinds[WEBlockSection],
+           kinds[WEBlockMarker], kinds[WEBlockOther]);
+    if (result.readOnlyReasons) {
+        for (int i = 0; i < 8; i++)
+            if (result.readOnlyReasons & (1u << i))
+                printf("read only: %s\n", Reasons[i]);
+        WEPackageResultFree(&result);
+        return YES;
+    }
+
+    size_t count = result.blocks.count;
+    WEBodyPiece *pieces = calloc(count ? count : 1, sizeof *pieces);
+    for (size_t i = 0; i < count; i++)
+        pieces[i].source = (long)i;
+    NSString *stem = [[path lastPathComponent] stringByDeletingPathExtension];
+    BOOL good = YES;
+    size_t edited = count; // the paragraph the second save changes: the first one, from the middle
+    NSData *changed = nil;
+    for (size_t k = 0; k < count && !changed; k++) {
+        size_t i = (count / 2 + k) % count;
+        const WEBlock *block = result.blocks.blocks + i;
+        if (block->kind != WEBlockParagraph)
+            continue;
+        changed = Marked((const uint8_t *)document.bytes + block->start, block->end - block->start);
+        if (changed)
+            edited = i;
+    }
+    for (int pass = 0; pass < 2; pass++) {
+        if (pass == 1) {
+            if (!changed) {
+                printf("edit: no paragraph to edit, skipped\n");
+                break;
+            }
+            pieces[edited].bytes = (const uint8_t *)changed.bytes;
+            pieces[edited].length = changed.length;
+        }
+        NSString *out = [folder
+            stringByAppendingPathComponent:[NSString stringWithFormat:@"%@.%@.docx", stem,
+                                                                      pass ? @"edited" : @"same"]];
+        NSError *error = nil;
+        if (!WESaveDocument(original, pieces, count, out, nil, [NSDate date], &error)) {
+            printf("SAVE FAILED: %s\n", [[error localizedDescription] UTF8String]);
+            good = NO;
+            continue;
+        }
+        RDZipArchive *saved = [RDZipArchive archiveAtPath:out error:NULL];
+        BOOL mainDiffers = NO;
+        long others = DifferingEntries(archive, saved, mainName, &mainDiffers);
+        NSData *after = [saved dataForEntry:mainName error:NULL];
+        WEBlockIndex index;
+        WEBlockIndexStatus status =
+            WEBlockIndexBuild(&index, (const uint8_t *)after.bytes, after.length);
+        size_t differing = 0;
+        for (size_t i = 0; status == WEBlockIndexOK && i < count && index.count == count; i++) {
+            const WEBlock *x = result.blocks.blocks + i, *y = index.blocks + i;
+            if (x->end - x->start != y->end - y->start ||
+                memcmp((const uint8_t *)document.bytes + x->start,
+                       (const uint8_t *)after.bytes + y->start, x->end - x->start) != 0)
+                differing++;
+        }
+        BOOL ok = others == 0 && status == WEBlockIndexOK && index.count == count &&
+                  differing == (size_t)pass && mainDiffers == (pass == 1);
+        printf("%s: %s (%ld other parts differ, main part %s, %zu blocks differ)\n",
+               pass ? "one edit" : "no edit", ok ? "OK" : "WRONG", others,
+               mainDiffers ? "differs" : "identical", differing);
+        good = good && ok;
+        WEBlockIndexFree(&index);
+    }
+    free(pieces);
+    WEPackageResultFree(&result);
+    return good;
+}
+
+int main(int argc, char **argv) {
+    @autoreleasepool {
+        NSString *folder = nil;
+        int first = 1;
+        if (argc > 2 && strcmp(argv[1], "-o") == 0) {
+            folder = [NSString stringWithUTF8String:argv[2]];
+            first = 3;
+        }
+        if (first >= argc) {
+            fprintf(stderr, "usage: wecheck [-o folder] file.docx...\n");
+            return 2;
+        }
+        if (!folder) {
+            char pattern[] = "/tmp/wecheck-XXXXXX";
+            if (!mkdtemp(pattern))
+                return 2;
+            folder = [NSString stringWithUTF8String:pattern];
+        }
+        [[NSFileManager defaultManager] createDirectoryAtPath:folder
+                                  withIntermediateDirectories:YES
+                                                   attributes:nil
+                                                        error:NULL];
+        BOOL good = YES;
+        for (int i = first; i < argc; i++)
+            good = CheckFile([NSString stringWithUTF8String:argv[i]], folder) && good;
+        printf("saved copies are in %s\n", [folder UTF8String]);
+        return good ? 0 : 1;
+    }
+}

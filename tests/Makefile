@@ -30,7 +30,18 @@ $(BUILD)/src/Core/%.o: ../src/Core/%.m $(wildcard core/*.h ../src/Core/*.h)
 $(BUILD)/core-tests: $(OBJS) FORCE
 	@gcc $(OBJS) -o $@ $(LIBS)
 
-.PHONY: test-core clean FORCE
+# The PC command-line tool (PLAN.md task 1.7): Core plus tools/wecheck.m.
+CORE_OBJS := $(patsubst %.m,$(BUILD)/%.o,$(subst ../,,$(CORE_SRC)))
+$(BUILD)/tools/wecheck.o: ../tools/wecheck.m $(wildcard ../src/Core/*.h)
+	@mkdir -p $(dir $@)
+	@echo CC $<
+	@$(CLANG) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/wecheck: $(CORE_OBJS) $(BUILD)/tools/wecheck.o
+	@gcc $^ -o $@ $(LIBS)
+
+.PHONY: test-core wecheck clean FORCE
+wecheck: $(BUILD)/wecheck
 FORCE:
 test-core: $(BUILD)/core-tests
 	./$(BUILD)/core-tests
