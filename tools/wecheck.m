@@ -261,6 +261,13 @@ static BOOL CheckFile(NSString *path, NSString *folder) {
                 stringByAppendingPathComponent:[stem
                                                    stringByAppendingString:@".rewritten.docx"]]) &&
         good;
+    good =
+        Operate(
+            original, document,
+            [folder
+                stringByAppendingPathComponent:[stem
+                                                   stringByAppendingString:@".operations.docx"]]) &&
+        good;
     WEPackageResultFree(&result);
     return good;
 }
