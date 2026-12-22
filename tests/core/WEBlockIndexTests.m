@@ -196,3 +196,16 @@ RDTest(blockIndexFreeCanBeCalledTwice) {
     WEBlockIndexFree(&index);
     RDAssertTrue(index.blocks == NULL && index.count == 0);
 }
+
+#define DECLARED(e)                                                                                \
+    "<?xml version=\"1.0\" encoding=" e "?><w:document xmlns:w=" WNS "><w:body><w:p/>"             \
+    "</w:body></w:document>"
+
+RDTest(blockIndexAcceptsOnlyUTF8ForEditing) {
+    // We write UTF-8, so a part that declares anything else must not be spliced into.
+    RDAssertEqualInt(WEBlockIndexOK, StatusOf(DECLARED("\"UTF-8\"")));
+    RDAssertEqualInt(WEBlockIndexOK, StatusOf(DECLARED("'utf-8'")));
+    RDAssertEqualInt(WEBlockIndexOtherEncoding, StatusOf(DECLARED("\"ISO-8859-1\"")));
+    RDAssertEqualInt(WEBlockIndexOtherEncoding, StatusOf(DECLARED("\"US-ASCII\"")));
+    RDAssertEqualInt(WEBlockIndexOtherEncoding, StatusOf(DECLARED("\"UTF-8x\"")));
+}
