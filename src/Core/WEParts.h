@@ -1,0 +1,40 @@
+// The parts of a .docx besides its text, for what formatting adds to them: a link or a picture
+// needs a relationship, a picture its file and content type, a list its definition (PLAN.md Phase
+// 5). Holds only what differs from the file that was opened; a save writes those beside the text.
+#import <Foundation/Foundation.h>
+
+#import "RDZipArchive.h"
+
+NS_ASSUME_NONNULL_BEGIN
+
+@interface WEParts : NSObject {
+  @private
+    RDZipArchive *_archive;
+    NSString *_main;
+    NSMutableDictionary *_changed;
+}
+/// `file` is the document as opened; nil when it cannot be.
++ (nullable instancetype)partsOfDocument:(NSData *)file;
+
+/// Entry name to new content: what a save has to write.
+@property (nonatomic, retain) NSMutableDictionary<NSString *, NSData *> *changed;
+
+/// The <w:hyperlink> start tag of a link to `address`.
+- (NSData *)linkTo:(NSString *)address;
+/// A <w:drawing> showing `picture` ("jpeg" or "png") at this size in points.
+- (NSData *)pictureWith:(NSData *)picture
+              extension:(NSString *)extension
+                  width:(double)width
+                 height:(double)height;
+/// The number of a bulleted or numbered list. `restart` gives a new one that counts from 1.
+- (int)listWithBullets:(BOOL)bullets restart:(BOOL)restart;
+
+@end
+
+/// The <w:drawing> `drawing` at another size, keeping its shape when both are scaled alike.
+NSData *WEResizedDrawing(NSData *drawing, double scale);
+
+/// A new, empty document with our own styles.
+NSData *WEBlankDocument(void);
+
+NS_ASSUME_NONNULL_END

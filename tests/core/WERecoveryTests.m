@@ -58,14 +58,14 @@ RDTest(recoveryBringsBackWhatWasNotSaved) {
     [file writeToFile:path atomically:NO];
     NSArray *saved = Body(file);
     WEEditor *editor = [[[WEEditor alloc] initWithParagraphs:saved] autorelease];
-    RDAssertTrue(WERecoveryData(WEFileStamp(file), saved, editor.paragraphs) == nil);
+    RDAssertTrue(WERecoveryData(WEFileStamp(file), saved, editor.paragraphs, nil) == nil);
 
     // Edits far apart, with blocks between them that cannot be rebuilt.
     [editor replaceFrom:WEAt(0, 3) to:WEAt(0, 3) with:@" more\nand a line" typing:NO];
     [editor replaceFrom:WEAt(6, 4) to:WEAt(6, 4) with:@" five" typing:NO];
     NSString *wanted = Texts(editor.paragraphs);
     RDAssertEqualObjects(@"one more|and a line|two||three||four five|", wanted);
-    NSData *recovery = WERecoveryData(WEFileStamp(file), saved, editor.paragraphs);
+    NSData *recovery = WERecoveryData(WEFileStamp(file), saved, editor.paragraphs, nil);
     RDAssertTrue(recovery != nil);
     [recovery writeToFile:journal atomically:YES];
 
@@ -92,7 +92,7 @@ RDTest(recoveryOfUndoneEditsIsNothing) {
     NSArray *saved = Body(file);
     WEEditor *editor = [[[WEEditor alloc] initWithParagraphs:saved] autorelease];
     [editor replaceFrom:WEAt(1, 0) to:WEAt(1, 1) with:@"" typing:NO];
-    RDAssertTrue(WERecoveryData(WEFileStamp(file), saved, editor.paragraphs) != nil);
+    RDAssertTrue(WERecoveryData(WEFileStamp(file), saved, editor.paragraphs, nil) != nil);
     [editor undo];
-    RDAssertTrue(WERecoveryData(WEFileStamp(file), saved, editor.paragraphs) == nil);
+    RDAssertTrue(WERecoveryData(WEFileStamp(file), saved, editor.paragraphs, nil) == nil);
 }

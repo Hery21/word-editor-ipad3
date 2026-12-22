@@ -16,6 +16,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable WEParagraph *)splitAtIndex:(NSUInteger)index;
 /// Joins `next` onto the end. NO, and nothing changes, when either is locked or ends a section.
 - (BOOL)appendParagraph:(WEParagraph *)next;
+/// Sets or removes the link around the text in the range.
+- (void)setLink:(nullable NSData *)link range:(NSRange)range;
+/// New bytes for the atom at `index`.
+- (BOOL)replaceAtomAtIndex:(NSUInteger)index with:(NSData *)bytes;
 /// Puts one atom, such as a page break or a picture, at `index`.
 - (void)insertAtom:(NSData *)bytes atIndex:(NSUInteger)index;
 /// True when the paragraph ends a section: it must not be removed or joined (PLAN.md 6.3).

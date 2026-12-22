@@ -18,4 +18,10 @@ extern NSString *const WEZipWriteErrorDomain;
 NSData *_Nullable WEZipRewrite(RDZipArchive *archive, NSString *_Nullable replacedName,
                                NSData *_Nullable replacement, NSDate *date, NSError **error);
 
+/// The same for several parts, each replaced, or added at the end when the archive has none of
+/// that name.
+NSData *_Nullable WEZipRewriteParts(RDZipArchive *archive,
+                                    NSDictionary<NSString *, NSData *> *parts, NSDate *date,
+                                    NSError **error);
+
 NS_ASSUME_NONNULL_END

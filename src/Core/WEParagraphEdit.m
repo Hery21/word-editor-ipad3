@@ -100,6 +100,36 @@ static NSString *Escaped(NSString *value) {
     [self coalesceRuns];
 }
 
+- (void)setLink:(NSData *)link range:(NSRange)range {
+    if (self.lock)
+        return;
+    self.pristine = NO;
+    range = WholeRange(self.text, range);
+    if (!range.length)
+        return;
+    NSUInteger first = [self runStartingAt:range.location];
+    NSUInteger last = [self runStartingAt:NSMaxRange(range)];
+    for (NSUInteger i = first; i < last; i++)
+        [(WERun *)[self.runs objectAtIndex:i] setLink:link];
+    [self coalesceRuns];
+}
+
+- (BOOL)replaceAtomAtIndex:(NSUInteger)index with:(NSData *)bytes {
+    if (self.lock)
+        return NO;
+    for (NSUInteger i = 0; i < self.atoms.count; i++) {
+        WEObject *atom = [self.atoms objectAtIndex:i];
+        if (atom.index != index)
+            continue;
+        self.pristine = NO;
+        WEObject *changed = [atom copy];
+        changed.bytes = bytes;
+        [self.atoms replaceObjectAtIndex:i withObject:changed];
+        return YES;
+    }
+    return NO;
+}
+
 - (void)insertAtom:(NSData *)bytes atIndex:(NSUInteger)index {
     if (self.lock)
         return;

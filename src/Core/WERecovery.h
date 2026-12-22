@@ -11,9 +11,11 @@ NS_ASSUME_NONNULL_BEGIN
 NSString *WEFileStamp(NSData *file);
 
 /// How to get from `saved`, the paragraphs of the file with this stamp, to `current`. Paragraphs
-/// that are the same object are only referred to. Nil when nothing differs.
+/// that are the same object are only referred to. `parts` are the other parts not yet in the file.
+/// Nil when nothing differs.
 NSData *_Nullable WERecoveryData(NSString *stamp, NSArray<WEParagraph *> *saved,
-                                 NSArray<WEParagraph *> *current);
+                                 NSArray<WEParagraph *> *current,
+                                 NSDictionary<NSString *, NSData *> *_Nullable parts);
 
 /// If there is a recovery at `recovery` that belongs to the document at `path`, saves it into the
 /// document, keeping the old state in `versions`. The recovery is removed once it is in the file or

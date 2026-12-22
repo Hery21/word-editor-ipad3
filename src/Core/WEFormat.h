@@ -48,6 +48,16 @@ typedef enum {
 /// Space after each paragraph, in twips.
 - (nullable WEChange *)setSpaceAfter:(int)twips from:(WEPosition)from to:(WEPosition)to;
 
+/// Joins list `numberingId` at `level`; 0 takes the paragraphs out of their lists.
+- (nullable WEChange *)setList:(int)numberingId
+                         level:(int)level
+                          from:(WEPosition)from
+                            to:(WEPosition)to;
+/// Makes the text a link (a <w:hyperlink> start tag from WEParts), or no link when nil. A link is
+/// shown blue and underlined.
+- (nullable WEChange *)setLink:(nullable NSData *)link from:(WEPosition)from to:(WEPosition)to;
+/// Puts another atom in place of the one at `place`, such as a resized picture.
+- (nullable WEChange *)replaceAtom:(NSData *)bytes at:(WEPosition)place;
 /// Puts one atom, such as a page break or a picture, at a place.
 - (nullable WEChange *)insertAtom:(NSData *)bytes at:(WEPosition)place;
 

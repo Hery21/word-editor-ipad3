@@ -22,8 +22,9 @@ static BOOL Fail(WESaveError code, NSString *message, NSError **error) {
 }
 
 /// The new zip, or nil. `*mainName` and `*mainData` get the main part it must hold.
-static NSData *Build(NSData *original, const WEBodyPiece *pieces, size_t count, NSDate *date,
-                     NSString **mainName, NSData **mainData, NSError **error) {
+static NSData *Build(NSData *original, const WEBodyPiece *pieces, size_t count,
+                     NSDictionary *others, NSDate *date, NSString **mainName, NSData **mainData,
+                     NSError **error) {
     WEPackageResult result;
     RDZipArchive *archive = WEPackageCheckData(original, &result);
     NSData *zip = nil;
@@ -45,8 +46,10 @@ static NSData *Build(NSData *original, const WEBodyPiece *pieces, size_t count, 
         } else {
             NSData *after = [NSData dataWithBytesNoCopy:bytes length:length freeWhenDone:YES];
             // An unchanged part is copied like the others, so nothing in the zip moves.
-            BOOL same = [after isEqualToData:before];
-            zip = WEZipRewrite(archive, same ? nil : name, same ? nil : after, date, error);
+            NSMutableDictionary *parts = [NSMutableDictionary dictionaryWithDictionary:others];
+            if (![after isEqualToData:before])
+                [parts setObject:after forKey:name];
+            zip = WEZipRewriteParts(archive, parts, date, error);
             *mainName = name;
             *mainData = after;
         }
@@ -77,7 +80,7 @@ static BOOL WriteDurably(NSData *data, NSString *path) {
 
 /// Reads the file back: it must open for editing, every entry must pass its checksum, and the main
 /// part must be the one meant.
-static BOOL ReadsBack(NSString *path, NSString *mainName, NSData *mainData) {
+static BOOL ReadsBack(NSString *path, NSString *mainName, NSData *mainData, NSDictionary *others) {
     NSData *written = [NSData dataWithContentsOfFile:path];
     if (!written)
         return NO;
@@ -87,6 +90,9 @@ static BOOL ReadsBack(NSString *path, NSString *mainName, NSData *mainData) {
     WEPackageResultFree(&result);
     for (NSString *name in archive.entryNames)
         ok = ok && [archive dataForEntry:name error:NULL] != nil;
+    for (NSString *name in others)
+        ok = ok && [[archive dataForEntry:name
+                                    error:NULL] isEqualToData:[others objectForKey:name]];
     return ok && [[archive dataForEntry:mainName error:NULL] isEqualToData:mainData];
 }
 
@@ -128,11 +134,11 @@ static void DropOldVersions(NSString *versions) {
                           error:NULL];
 }
 
-BOOL WESaveDocument(NSData *original, const WEBodyPiece *pieces, size_t count, NSString *path,
-                    NSString *versions, NSDate *date, NSError **error) {
+static BOOL Save(NSData *original, const WEBodyPiece *pieces, size_t count, NSDictionary *others,
+                 NSString *path, NSString *versions, NSDate *date, NSError **error) {
     NSString *mainName = nil;
     NSData *mainData = nil;
-    NSData *zip = Build(original, pieces, count, date, &mainName, &mainData, error);
+    NSData *zip = Build(original, pieces, count, others, date, &mainName, &mainData, error);
     if (!zip)
         return NO;
     NSString *temporary = [path stringByAppendingString:@".saving"];
@@ -142,7 +148,7 @@ BOOL WESaveDocument(NSData *original, const WEBodyPiece *pieces, size_t count, N
         WESaveTestAfterWrite(temporary);
     if (!written)
         Fail(WESaveErrorIO, @"Could not write the document", error);
-    else if (!ReadsBack(temporary, mainName, mainData))
+    else if (!ReadsBack(temporary, mainName, mainData, others))
         Fail(WESaveErrorVerify, @"The written document did not read back correctly", error);
     else if (versions && !KeepVersion(path, versions, date))
         Fail(WESaveErrorIO, @"Could not keep the old version", error);
@@ -157,8 +163,19 @@ BOOL WESaveDocument(NSData *original, const WEBodyPiece *pieces, size_t count, N
     return saved;
 }
 
+BOOL WESaveDocument(NSData *original, const WEBodyPiece *pieces, size_t count, NSString *path,
+                    NSString *versions, NSDate *date, NSError **error) {
+    return Save(original, pieces, count, nil, path, versions, date, error);
+}
+
 BOOL WESaveParagraphs(NSData *original, NSArray<WEParagraph *> *paragraphs, NSString *path,
                       NSString *versions, NSDate *date, NSError **error) {
+    return WESaveParagraphsAndParts(original, paragraphs, nil, path, versions, date, error);
+}
+
+BOOL WESaveParagraphsAndParts(NSData *original, NSArray<WEParagraph *> *paragraphs,
+                              NSDictionary<NSString *, NSData *> *parts, NSString *path,
+                              NSString *versions, NSDate *date, NSError **error) {
     NSUInteger count = paragraphs.count;
     NSMutableData *pieces = [NSMutableData dataWithLength:(count + 1) * sizeof(WEBodyPiece)];
     WEBodyPiece *piece = (WEBodyPiece *)pieces.mutableBytes;
@@ -173,6 +190,6 @@ BOOL WESaveParagraphs(NSData *original, NSArray<WEParagraph *> *paragraphs, NSSt
         }
         piece++;
     }
-    return WESaveDocument(original, (const WEBodyPiece *)pieces.bytes, count, path, versions, date,
-                          error);
+    return Save(original, (const WEBodyPiece *)pieces.bytes, count, parts, path, versions, date,
+                error);
 }

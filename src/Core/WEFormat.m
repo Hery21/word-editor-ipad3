@@ -226,6 +226,38 @@ static void Merge(WEParagraph *p, NSString *name, NSDictionary *changes) {
     return copies.count ? [self change:copies at:from.block caret:to joining:NO] : nil;
 }
 
+- (WEChange *)setList:(int)numberingId level:(int)level from:(WEPosition)from to:(WEPosition)to {
+    NSMutableArray *copies = [self copiesFrom:from to:to];
+    for (WEParagraph *p in copies)
+        [p setList:numberingId level:level];
+    return copies.count ? [self change:copies at:from.block caret:to joining:NO] : nil;
+}
+
+- (WEChange *)setLink:(NSData *)link from:(WEPosition)from to:(WEPosition)to {
+    NSMutableArray *copies = [self copiesFrom:from to:to];
+    BOOL something = NO;
+    for (NSUInteger i = 0; i < copies.count; i++) {
+        WEParagraph *p = [copies objectAtIndex:i];
+        NSRange part = PartOf(p, from.block + i, from, to);
+        if (p.lock || !part.length)
+            continue;
+        something = YES;
+        [p setLink:link range:part];
+        [p setRunProperty:@"w:color"
+                  element:link ? @"<w:color w:val=\"0563C1\"/>" : nil
+                    range:part];
+        [p setRunProperty:@"w:u" element:link ? @"<w:u w:val=\"single\"/>" : nil range:part];
+    }
+    return something ? [self change:copies at:from.block caret:to joining:NO] : nil;
+}
+
+- (WEChange *)replaceAtom:(NSData *)bytes at:(WEPosition)place {
+    NSMutableArray *copies = [self copiesFrom:place to:place];
+    if (!copies.count || ![[copies lastObject] replaceAtomAtIndex:place.offset with:bytes])
+        return nil;
+    return [self change:copies at:place.block caret:place joining:NO];
+}
+
 - (WEChange *)insertAtom:(NSData *)bytes at:(WEPosition)place {
     NSMutableArray *copies = [self copiesFrom:place to:place];
     if (!copies.count)

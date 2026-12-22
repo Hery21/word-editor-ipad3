@@ -71,11 +71,19 @@ static NSInteger NewestFirst(id a, id b, void *context) {
     }
     if (![WEDocument documentWithData:data message:why])
         return nil;
+    NSString *identifier =
+        [self addDocument:data title:[[path lastPathComponent] stringByDeletingPathExtension]];
+    if (!identifier && why)
+        *why = @"The document could not be stored. The iPad may be full.";
+    return identifier;
+}
+
+- (NSString *)addDocument:(NSData *)data title:(NSString *)title {
     NSString *identifier = [[NSProcessInfo processInfo] globallyUniqueString];
     NSString *folder = [self folderOf:identifier];
     NSMutableDictionary *index = [self index];
     [index setObject:@{
-        @"title" : [[path lastPathComponent] stringByDeletingPathExtension],
+        @"title" : title,
         @"date" : [NSNumber numberWithDouble:[[NSDate date] timeIntervalSince1970]],
         @"position" : [NSNumber numberWithInt:0]
     }
@@ -90,8 +98,6 @@ static NSInteger NewestFirst(id a, id b, void *context) {
                   [self writeIndex:index];
     if (!stored) {
         [[NSFileManager defaultManager] removeItemAtPath:folder error:NULL];
-        if (why)
-            *why = @"The document could not be stored. The iPad may be full.";
         return nil;
     }
     return identifier;

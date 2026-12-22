@@ -189,14 +189,30 @@ static NSString *ReadOnlyMessage(unsigned reasons) {
     return document;
 }
 
+- (void)useParts:(NSDictionary<NSString *, NSData *> *)parts {
+    _overlay = [parts copy];
+    [self readParts];
+}
+
 - (NSData *)entry:(NSString *)name {
+    NSData *changed = name ? [_overlay objectForKey:name] : nil;
+    if (changed)
+        return changed;
     NSString *entry = name ? WEPackageEntryName(_archive, name) : nil;
     return entry ? [_archive dataForEntry:entry error:NULL] : nil;
 }
 
 - (void)readArchive:(RDZipArchive *)archive mainPart:(const char *)mainPart {
     _archive = archive;
-    NSString *main = [NSString stringWithUTF8String:mainPart];
+    _mainPart = [[NSString alloc] initWithUTF8String:mainPart];
+    [self readParts];
+    self.paragraphs = WEParagraphsOfBody([self entry:_mainPart]);
+}
+
+/// Relationships, styles and lists: everything but the text.
+- (void)readParts {
+    NSString *main = _mainPart;
+    const char *mainPart = [main UTF8String];
     NSString *relationships = [[[main stringByDeletingLastPathComponent]
         stringByAppendingPathComponent:@"_rels"]
         stringByAppendingPathComponent:[[main lastPathComponent] stringByAppendingString:@".rels"]];
@@ -228,7 +244,6 @@ static NSString *ReadOnlyMessage(unsigned reasons) {
                                      theme:[self entry:[byType objectForKey:@"theme"]]];
     self.numbering =
         [WENumbering numberingWithData:[self entry:[byType objectForKey:@"numbering"]]];
-    self.paragraphs = WEParagraphsOfBody([self entry:main]);
 }
 
 - (NSData *)dataForRelationship:(NSString *)relationshipId {

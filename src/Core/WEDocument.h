@@ -41,6 +41,8 @@ NSArray<NSArray<NSString *> *> *WETableRows(NSData *table);
     WENumbering *_numbering;
     NSDictionary *_targets, *_externals;
     NSString *_readOnlyMessage;
+    NSDictionary *_overlay;
+    NSString *_mainPart;
 }
 /// Nil with a message a person can read when the file is refused.
 + (nullable instancetype)documentWithData:(NSData *)data
@@ -51,6 +53,8 @@ NSArray<NSArray<NSString *> *> *WETableRows(NSData *table);
 @property (nonatomic, retain) WENumbering *numbering;
 @property (nonatomic, retain, nullable) NSString *readOnlyMessage; ///< nil when editable
 
+/// Reads relationships, styles and lists again, with these parts in place of the file's.
+- (void)useParts:(NSDictionary<NSString *, NSData *> *)parts;
 /// The part a relationship points to, such as a picture.
 - (nullable NSData *)dataForRelationship:(NSString *)relationshipId;
 /// The web address of a <w:hyperlink> start tag, or nil (a jump inside the document, say).

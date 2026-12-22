@@ -34,6 +34,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setPosition:(NSInteger)position ofDocument:(NSString *)identifier;
 - (void)removeDocument:(NSString *)identifier;
 
+/// Stores a document from its bytes, such as a new blank one. Nil when it cannot be stored.
+- (nullable NSString *)addDocument:(NSData *)data title:(NSString *)title;
 /// Where typing not yet saved is kept (WERecovery).
 - (NSString *)recoveryPathOfDocument:(NSString *)identifier;
 /// Where a save keeps the states it replaces.

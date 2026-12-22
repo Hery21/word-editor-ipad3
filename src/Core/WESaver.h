@@ -34,6 +34,11 @@ BOOL WESaveDocument(NSData *original, const WEBodyPiece *pieces, size_t count, N
 BOOL WESaveParagraphs(NSData *original, NSArray<WEParagraph *> *paragraphs, NSString *path,
                       NSString *_Nullable versions, NSDate *date, NSError **error);
 
+/// The same, also writing other parts of the file (WEParts): replaced, or added when new.
+BOOL WESaveParagraphsAndParts(NSData *original, NSArray<WEParagraph *> *paragraphs,
+                              NSDictionary<NSString *, NSData *> *_Nullable parts, NSString *path,
+                              NSString *_Nullable versions, NSDate *date, NSError **error);
+
 /// Tests only: called with the written file before it is read back, to damage it.
 extern void (*_Nullable WESaveTestAfterWrite)(NSString *temporary);
 

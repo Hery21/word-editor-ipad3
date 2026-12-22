@@ -17,7 +17,7 @@ static NSArray *Kept(NSUInteger from, NSUInteger count) {
 }
 
 NSData *WERecoveryData(NSString *stamp, NSArray<WEParagraph *> *saved,
-                       NSArray<WEParagraph *> *current) {
+                       NSArray<WEParagraph *> *current, NSDictionary<NSString *, NSData *> *parts) {
     NSUInteger old = saved.count, new = current.count;
     NSUInteger head = 0, tail = 0;
     while (head < old && head < new &&
@@ -26,7 +26,7 @@ NSData *WERecoveryData(NSString *stamp, NSArray<WEParagraph *> *saved,
     while (tail < old - head && tail < new - head &&
            [saved objectAtIndex:old - 1 - tail] == [ current objectAtIndex : new - 1 - tail ])
         tail++;
-    if (head + tail == old && old == new)
+    if (head + tail == old && old == new && !parts.count)
         return nil;
     // Between the two, a few paragraphs may still be the saved ones.
     NSMutableDictionary *where = [NSMutableDictionary dictionary];
@@ -40,7 +40,8 @@ NSData *WERecoveryData(NSString *stamp, NSArray<WEParagraph *> *saved,
         [items addObject:known ? (id)Kept(known.unsignedIntegerValue, 1) : (id)[p XMLData]];
     }
     [items addObject:Kept(old - tail, tail)];
-    NSDictionary *all = @{@"stamp" : stamp, @"items" : items};
+    NSDictionary *all =
+        @{@"stamp" : stamp, @"items" : items, @"parts" : parts ? parts : [NSDictionary dictionary]};
     return [NSPropertyListSerialization dataWithPropertyList:all
                                                       format:NSPropertyListBinaryFormat_v1_0
                                                      options:0
@@ -92,7 +93,9 @@ BOOL WERecover(NSString *path, NSString *recovery, NSString *versions) {
         WEPackageResultFree(&result);
     }
     NSFileManager *files = [NSFileManager defaultManager];
-    if (paragraphs && !WESaveParagraphs(file, paragraphs, path, versions, [NSDate date], NULL)) {
+    NSDictionary *parts = paragraphs ? [all objectForKey:@"parts"] : nil;
+    if (paragraphs &&
+        !WESaveParagraphsAndParts(file, paragraphs, parts, path, versions, [NSDate date], NULL)) {
         // Keep it: it holds typing that is nowhere else. Set aside so it is not tried for ever.
         NSString *aside = [recovery stringByAppendingString:@".failed"];
         [files removeItemAtPath:aside error:NULL];
