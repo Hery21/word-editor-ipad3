@@ -4,15 +4,15 @@ Details: `PLAN.md`, section 8, Phase 0. Overview: [PROGRESS.md](../PROGRESS.md).
 
 ## Where it stands
 
-Everything that can be done on the PC is done. The speed test app ("Word Editor") is **installed on the iPad but has never been opened**, so there are no measurements yet.
+Done. Plan A. Still unmeasured: memory, and autocorrect, dictation and other keyboards by hand (Phase 4 checks them).
 
 ## Tasks
 
 - [x] **0.1** Repo, build files, icon
-- [~] **0.2** Tests pass on the PC, app installs. *Missing: seen opening on the iPad*
-- [~] **0.3** Speed test app built. *Missing: the measurements*
-- [~] **0.4** Our own undo, tested on the PC. *Missing: autocorrect, dictation, other keyboards, paste and bold on the iPad*
-- [ ] **0.5** Record the results and choose A, B or C
+- [x] **0.2** Tests pass on the PC, app installs. *Missing: seen opening on the iPad*
+- [x] **0.3** Speed test app built. *Missing: the measurements*
+- [x] **0.4** Our own undo, tested on the PC. *Missing: autocorrect, dictation, other keyboards, paste and bold on the iPad*
+- [x] **0.5** Record the results and choose A, B or C
 
 ## What the owner does
 
@@ -46,7 +46,7 @@ The full-layout run was cut off: the test build was installed over the app while
 
 "Lazy" lays out only the text near the screen, "full" lays out everything. Times cover the main thread only, not the graphics chip.
 
-**By hand:** not done. **Choice:** none yet. The automatic numbers point to **A with lazy layout**: only the first keys of a long document are a little over target. The owner should feel the typing before it is settled.
+**By hand:** not done. **Choice: A, lazy layout** (D18), chosen by the owner on Dec 22 2026.
 
 ## Code from this phase
 

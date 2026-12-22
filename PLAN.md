@@ -126,6 +126,7 @@ Change one only with a new entry that says why.
 | D15 | Undo is recorded where characters change (`WETextStorage`), not in the keyboard code | Keyboard, autocorrect, paste and input methods all pass through that one method |
 | D16 | Templates (`.dotx`) and files with a password to modify open read-only. A main part using a missing relationship id is refused as damaged. A missing settings part is accepted. No size limit until Phase 0 measures one | When in doubt, do not write. Word accepts a missing settings part. The Word analysis shows which file types Word opens, not how it treats these cases, so these are our own choices |
 | D17 | A saved zip keeps every entry in order; unchanged ones are copied as they are. The changed part is deflated and re-dated, and keeps its extra field | Smallest change to the file. An old timestamp in the extra field does no harm, and Word writes none |
+| D18 | **Plan A**: one `UITextView` holds the whole document, laid out lazily (non-contiguous) | Measured on the iPad 3 with 1,484 paragraphs: first text 0.6 s, typical key 14 to 20 ms, slowest 1 in 20 up to 58 ms (target 50), undo passes, scrolling smooth. Full layout froze 1.9 s. Chosen by the owner without typing by hand; memory not measured |
 
 ---
 
