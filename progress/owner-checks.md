@@ -13,7 +13,7 @@ Plug in the iPad, and run Carbon again if it was rebooted.
 - [ ] **The rest of the reader**, whenever it is handy:
   - Scroll to the middle, go back to the list, open again: you are where you were
   - The (i) button renames a document; swiping left deletes it (try on a second copy)
-  - A document with a table looks readable
+  - A document with a table looks readable: **test-tables-and-notes** is on the iPad for this (table, footnotes, a contents list, a text box)
   - "Open in Word Editor" from Mail or Files
 
 - [ ] **Editing (Phase 4).** Tap **Edit** on your document. The original you imported is always kept.
