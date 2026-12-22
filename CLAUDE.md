@@ -15,7 +15,8 @@ Our own `.docx` editor for the user's **iPad 3 (iOS 9.3.6, armv7, 1 GB, jailbrok
 `export THEOS=~/theos` first.
 
 - `make check`: format, Core tests on the PC, iPad build. `make test-core`, `make format`.
-- `./deploy.sh`: build and install over USB.
+- `./deploy.sh`: build and install over USB. `DEVICE_TESTS=1 ./deploy.sh` installs a build that runs the Core tests on the iPad.
+- `make wecheck`, then `tests/build/wecheck -o samples/check-in-word file.docx`: save real documents every way and report what differs.
 - `python3 -I tools/mutate.py <file> "<label>" "<old>" "<new>"`: break a guard, see if a test notices.
 - Log: `idevicesyslog --syslog-relay -m 'WE '`.
 - `tools/commit.sh "feat: ..." files...`: commit if format and tests pass (`RED=1` for a failing test). Types: `feat fix refactor test build docs`.

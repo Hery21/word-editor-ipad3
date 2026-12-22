@@ -582,7 +582,7 @@ Work continues with the default until you say otherwise.
 
 ## Appendix A: property order
 
-From the standard, written from memory. **Check against ECMA-376 in task 2.5.**
+From the standard. Task 2.5 compared it with a partial reading of the public schema (`wml.xsd` as shipped in python-docx) and found no difference. Real Word is the real test.
 
 **Run (`w:rPr`):** rStyle, rFonts, b, bCs, i, iCs, caps, smallCaps, strike, dstrike, outline, shadow, emboss, imprint, noProof, snapToGrid, vanish, webHidden, color, spacing, w, kern, position, sz, szCs, highlight, u, effect, bdr, shd, fitText, vertAlign, rtl, cs, em, lang, eastAsianLayout, specVanish, oMath
 

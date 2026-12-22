@@ -7,7 +7,7 @@
 - **Current phase:** 0, [progress/phase-0.md](progress/phase-0.md)
 - **Waiting for:** the owner to open the speed test app on the iPad (no access to the iPad as of Dec 22 2026)
 - **Next step:** read the results and choose plan A, B or C (task 0.5)
-- **Being done without the iPad:** Phase 1 on branch `wip/phase-1`. Next there: 1.7, the `wecheck` tool.
+- **Done without the iPad:** Phases 1 and 2 (branch `wip/phase-2`). Phase 3 needs the iPad: the plan A, B or C choice shapes the screen, and nothing on a screen can be checked from the PC.
 
 **Things only the owner can check:** [progress/owner-checks.md](progress/owner-checks.md)
 
@@ -17,7 +17,7 @@
 |---|---|---|---|
 | 0. Setup and speed test | **Waiting for the iPad** | 1 of 5 | [phase-0](progress/phase-0.md) |
 | 1. Safe file core | Built; waiting for the real Word check | 8 of 8 | [phase-1](progress/phase-1.md) |
-| 2. Document model | Not started | 0 of 8 | [phase-2](progress/phase-2.md) |
+| 2. Document model | Built; waiting for the real Word check | 8 of 8 | [phase-2](progress/phase-2.md) |
 | 3. Viewer app | Not started | 0 of 8 | [phase-3](progress/phase-3.md) |
 | 4. Text editing | Not started | 0 of 9 | [phase-4](progress/phase-4.md) |
 | 5. Formatting | Not started | 0 of 9 | [phase-5](progress/phase-5.md) |
