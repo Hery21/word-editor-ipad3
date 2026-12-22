@@ -154,7 +154,7 @@ static NSString *TextOf(Reader *r, const WEXMLToken *start) {
     NSMutableString *text = [NSMutableString string];
     if (start->selfClosing)
         return text;
-    BOOL preserve = NO;
+    BOOL preserve = r->paragraph.preservesSpace;
     size_t cursor = 0;
     WEXMLAttribute a;
     while (WEXMLNextAttribute(r->b, start, &cursor, &a))
@@ -304,11 +304,11 @@ static void ReadOther(Reader *r, const WEXMLToken *t) {
 }
 
 /// Collects the text of everything, for a paragraph that is shown but not edited.
-static NSString *PlainText(NSData *bytes) {
+static NSString *PlainText(NSData *bytes, WEParagraph *paragraph) {
     NSMutableString *text = [NSMutableString string];
     WEXMLScanner *scanner =
         (WEXMLScanner *)[[NSMutableData dataWithLength:sizeof *scanner] mutableBytes];
-    Reader r = {(const uint8_t *)bytes.bytes, scanner, nil, nil, 0, 0};
+    Reader r = {(const uint8_t *)bytes.bytes, scanner, paragraph, nil, 0, 0};
     WEXMLScannerInit(scanner, r.b, bytes.length);
     WEXMLToken t;
     WEXMLTokenKind kind;
@@ -453,8 +453,9 @@ static void AddRunText(NSMutableData *out, NSString *text) {
 
 @implementation WEParagraph
 
-@synthesize lock = _lock, original = _original, attributes = _attributes, properties = _properties,
-            text = _text, runs = _runs, atoms = _atoms, markers = _markers;
+@synthesize preservesSpace = _preservesSpace, lock = _lock, original = _original,
+            attributes = _attributes, properties = _properties, text = _text, runs = _runs,
+            atoms = _atoms, markers = _markers;
 
 + (instancetype)paragraphWithProperties:(NSData *)properties {
     WEParagraph *p = [[self alloc] init];
@@ -467,7 +468,12 @@ static void AddRunText(NSMutableData *out, NSString *text) {
 }
 
 + (instancetype)paragraphWithData:(NSData *)bytes {
+    return [self paragraphWithData:bytes preservingSpace:NO];
+}
+
++ (instancetype)paragraphWithData:(NSData *)bytes preservingSpace:(BOOL)preserve {
     WEParagraph *p = [self paragraphWithProperties:nil];
+    p.preservesSpace = preserve;
     p.original = bytes;
     WEXMLScanner *scanner =
         (WEXMLScanner *)[[NSMutableData dataWithLength:sizeof *scanner] mutableBytes];
@@ -477,7 +483,7 @@ static void AddRunText(NSMutableData *out, NSString *text) {
     if ((p.lock == WELockNone || p.lock == WELockUnknown) && HasTrackedChanges(bytes))
         p.lock = WELockTrackedChanges;
     if (p.lock) {
-        [p.text setString:PlainText(bytes)];
+        [p.text setString:PlainText(bytes, p)];
         [p.runs removeAllObjects];
         [p.atoms removeAllObjects];
         [p.markers removeAllObjects];
@@ -490,6 +496,7 @@ static void AddRunText(NSMutableData *out, NSString *text) {
 - (id)copyWithZone:(NSZone *)zone {
     WEParagraph *p = [[WEParagraph allocWithZone:zone] init];
     p.lock = _lock;
+    p.preservesSpace = _preservesSpace;
     p.original = _original;
     p.attributes = _attributes;
     p.properties = _properties;
@@ -599,12 +606,34 @@ static void AddRunText(NSMutableData *out, NSString *text) {
 - (NSData *)changedData {
     if (_lock)
         return nil;
-    if (_original && [self isEqualToParagraph:[WEParagraph paragraphWithData:_original]])
+    if (_original && [self isEqualToParagraph:[WEParagraph paragraphWithData:_original
+                                                             preservingSpace:_preservesSpace]])
         return nil;
     return [self XMLData];
 }
 
 @end
+
+/// What xml:space the root and <w:body> leave in force for the blocks.
+static BOOL BodyPreservesSpace(const uint8_t *b, size_t length, WEXMLScanner *scanner) {
+    BOOL preserve = NO;
+    WEXMLScannerInit(scanner, b, length);
+    WEXMLToken t;
+    WEXMLTokenKind kind;
+    while ((kind = WEXMLScannerNext(scanner, &t)) != WEXMLTokenEnd && kind != WEXMLTokenError) {
+        BOOL body = kind == WEXMLTokenStartTag && t.depth == 1 && NameIs(b, &t, "w:body");
+        if (!body && !(kind == WEXMLTokenStartTag && t.depth == 0))
+            continue;
+        size_t cursor = 0;
+        WEXMLAttribute a;
+        while (WEXMLNextAttribute(b, &t, &cursor, &a))
+            if (WEXMLBytesEqual(b, a.nameStart, a.nameLength, "xml:space"))
+                preserve = WEXMLBytesEqual(b, a.valueStart, a.valueLength, "preserve");
+        if (body)
+            break;
+    }
+    return preserve;
+}
 
 NSArray<WEParagraph *> *WEParagraphsOfBody(NSData *document) {
     const uint8_t *b = (const uint8_t *)document.bytes;
@@ -617,9 +646,11 @@ NSArray<WEParagraph *> *WEParagraphsOfBody(NSData *document) {
     WEXMLScanner *scanner =
         (WEXMLScanner *)[[NSMutableData dataWithLength:sizeof *scanner] mutableBytes];
     int field = 0; // how many fields are open where a block starts
+    BOOL preserve = BodyPreservesSpace(b, document.length, scanner);
     for (size_t i = 0; i < index.count; i++) {
         size_t start = index.blocks[i].start, length = index.blocks[i].end - start;
-        WEParagraph *p = [WEParagraph paragraphWithData:Slice(b, start, start + length)];
+        WEParagraph *p = [WEParagraph paragraphWithData:Slice(b, start, start + length)
+                                        preservingSpace:preserve];
         int before = field;
         WEXMLScannerInit(scanner, b + start, length);
         WEXMLToken t;
@@ -631,7 +662,7 @@ NSArray<WEParagraph *> *WEParagraphsOfBody(NSData *document) {
             field = 0;
         if ((before || field) && p.lock != WELockNotParagraph && p.lock != WELockField) {
             p.lock = WELockField;
-            [p.text setString:PlainText(p.original)];
+            [p.text setString:PlainText(p.original, p)];
             [p.runs removeAllObjects];
             [p.atoms removeAllObjects];
             [p.markers removeAllObjects];

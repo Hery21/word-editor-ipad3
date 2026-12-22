@@ -5,6 +5,7 @@
 #import <Foundation/Foundation.h>
 
 #import "WEPackageZip.h"
+#import "WEParagraph.h"
 #import "WESaver.h"
 
 #include <stdio.h>
@@ -59,6 +60,45 @@ static NSData *Marked(const uint8_t *bytes, size_t length) {
     [out appendBytes:run length:sizeof run - 1];
     [out appendBytes:end length:n];
     return out;
+}
+
+/// Builds every editable paragraph again from what we understood of it, saves, and checks that each
+/// reads back the same. The result goes to a LibreOffice comparison.
+static BOOL Rewrite(NSData *original, NSData *document, const WEBlockIndex *blocks, NSString *out) {
+    static const char *const Locks[] = {"",      "not a paragraph", "tracked changes",
+                                        "field", "unknown wrapper", "damaged"};
+    NSArray *body = WEParagraphsOfBody(document);
+    if (body.count != blocks->count)
+        return NO;
+    WEBodyPiece *pieces = calloc(body.count ? body.count : 1, sizeof *pieces);
+    NSMutableArray *kept = [NSMutableArray array]; // the new bytes must outlive the save
+    size_t locked[WELockDamaged + 1] = {0};
+    size_t wrong = 0, atoms = 0;
+    for (NSUInteger i = 0; i < body.count; i++) {
+        WEParagraph *p = [body objectAtIndex:i];
+        pieces[i].source = (long)i;
+        locked[p.lock]++;
+        if (p.lock)
+            continue;
+        atoms += p.atoms.count;
+        NSData *xml = [p XMLData];
+        if (![p isEqualToParagraph:[WEParagraph paragraphWithData:xml
+                                                  preservingSpace:p.preservesSpace]])
+            wrong++;
+        [kept addObject:xml];
+        pieces[i].bytes = (const uint8_t *)xml.bytes;
+        pieces[i].length = xml.length;
+    }
+    printf("rewrite: %zu paragraphs rebuilt, %zu atoms, %zu read back differently", kept.count,
+           atoms, wrong);
+    for (int i = 1; i <= WELockDamaged; i++)
+        if (locked[i])
+            printf(", %zu kept as they are (%s)", locked[i], Locks[i]);
+    NSError *error = nil;
+    BOOL saved = WESaveDocument(original, pieces, body.count, out, nil, [NSDate date], &error);
+    printf(saved ? "\n" : ", SAVE FAILED\n");
+    free(pieces);
+    return saved && !wrong;
 }
 
 static BOOL CheckFile(NSString *path, NSString *folder) {
@@ -153,6 +193,13 @@ static BOOL CheckFile(NSString *path, NSString *folder) {
         WEBlockIndexFree(&index);
     }
     free(pieces);
+    good =
+        Rewrite(
+            original, document, &result.blocks,
+            [folder
+                stringByAppendingPathComponent:[stem
+                                                   stringByAppendingString:@".rewritten.docx"]]) &&
+        good;
     WEPackageResultFree(&result);
     return good;
 }

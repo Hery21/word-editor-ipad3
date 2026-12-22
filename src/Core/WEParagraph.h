@@ -49,6 +49,7 @@ typedef enum {
 @interface WEParagraph : NSObject <NSCopying> {
   @private
     WELock _lock;
+    BOOL _preservesSpace;
     NSData *_original;
     NSData *_attributes;
     NSData *_properties;
@@ -60,10 +61,14 @@ typedef enum {
 
 /// `bytes` is one block, from its < to the > of its end tag. Never nil: see `lock`.
 + (instancetype)paragraphWithData:(NSData *)bytes;
+/// The same, for a paragraph whose surroundings declare xml:space="preserve".
++ (instancetype)paragraphWithData:(NSData *)bytes preservingSpace:(BOOL)preserve;
 /// A new, empty paragraph with the given <w:pPr>.
 + (instancetype)paragraphWithProperties:(nullable NSData *)properties;
 
 @property (nonatomic, assign) WELock lock;
+/// Whether a <w:t> with no xml:space of its own keeps its outer spaces.
+@property (nonatomic, assign) BOOL preservesSpace;
 /// The bytes it was read from; nil for a new paragraph.
 @property (nonatomic, retain, nullable) NSData *original;
 /// The attributes of <w:p>, with their leading space; nil if none.
