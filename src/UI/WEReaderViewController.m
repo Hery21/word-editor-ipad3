@@ -89,8 +89,12 @@ static const NSUInteger kLayoutSlice = 1500;
 
     [self buttons];
     [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(remember)
+                                             selector:@selector(leaving)
                                                  name:UIApplicationWillResignActiveNotification
+                                               object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(leaving)
+                                                 name:UIApplicationDidEnterBackgroundNotification
                                                object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(keyboardMoved:)
@@ -250,6 +254,11 @@ static const NSUInteger kFirstBlocks = 80;
         [buttons[2] setEnabled:_session.canUndo];
         [buttons[1] setEnabled:_session.canRedo];
     }
+}
+
+- (void)sessionUnsaved:(BOOL)unsaved {
+    self.navigationItem.title =
+        unsaved ? [@"\u2022 " stringByAppendingString:_document.title] : _document.title;
 }
 
 - (void)sessionWillEdit {
@@ -442,6 +451,12 @@ static const NSUInteger kFirstBlocks = 80;
                                   fractionOfDistanceBetweenInsertionPoints:NULL];
     _document.position = [_session blockAt:character];
     [_store setPosition:_document.position ofDocument:_document.identifier];
+}
+
+/// The app is being left, and may be closed before anything else gets to run.
+- (void)leaving {
+    [self remember];
+    [_session saveBeforeLeaving];
 }
 
 - (void)viewDidAppear:(BOOL)animated {

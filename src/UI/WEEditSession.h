@@ -13,6 +13,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)sessionWillEdit;
 /// Something could not be done; say why.
 - (void)sessionRefused:(NSString *)why;
+/// There are changes not yet in the file, or they have just been written.
+- (void)sessionUnsaved:(BOOL)unsaved;
 /// Undo or redo became possible or impossible.
 - (void)sessionChanged;
 @end
@@ -41,6 +43,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Saves what has not been saved, now.
 - (void)saveNow;
+/// The same, but returns only when the file is written: for when the app is being left, and could
+/// be closed at any moment.
+- (void)saveBeforeLeaving;
 
 /// For the self test: nothing is written while YES.
 @property (nonatomic) BOOL holdSaving;

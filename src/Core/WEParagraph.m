@@ -454,9 +454,9 @@ static void AddRunText(NSMutableData *out, NSString *text) {
 
 @implementation WEParagraph
 
-@synthesize block = _block, preservesSpace = _preservesSpace, lock = _lock, original = _original,
-            attributes = _attributes, properties = _properties, text = _text, runs = _runs,
-            atoms = _atoms, markers = _markers;
+@synthesize pristine = _pristine, block = _block, preservesSpace = _preservesSpace, lock = _lock,
+            original = _original, attributes = _attributes, properties = _properties, text = _text,
+            runs = _runs, atoms = _atoms, markers = _markers;
 
 + (instancetype)paragraphWithProperties:(NSData *)properties {
     WEParagraph *p = [[self alloc] init];
@@ -671,6 +671,7 @@ NSArray<WEParagraph *> *WEParagraphsOfBody(NSData *document) {
             [p.markers removeAllObjects];
         }
         p.block = (long)i;
+        p.pristine = YES;
         [paragraphs addObject:p];
     }
     WEBlockIndexFree(&index);

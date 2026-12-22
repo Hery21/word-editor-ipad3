@@ -4,8 +4,8 @@
 #import "WESaver.h"
 #import "WETextMap.h"
 
-static const NSTimeInterval kSaveAfter = 2;  // seconds after typing stops
-static const NSTimeInterval kSaveEvery = 15; // at most this often while typing
+static const NSTimeInterval kSaveAfter = 1; // seconds after typing stops
+static const NSTimeInterval kSaveEvery = 5; // at most this often while typing
 
 /// What we last copied, with its formatting, while the pasteboard still holds its words.
 static NSArray<WEParagraph *> *sCopied;
@@ -175,6 +175,7 @@ static NSInteger sCopiedAt;
 
 - (void)changed {
     [self.delegate sessionChanged];
+    [self.delegate sessionUnsaved:YES];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(saveNow) object:nil];
     NSTimeInterval wait = MAX(kSaveAfter, _lastSave + kSaveEvery - CACurrentMediaTime());
     [self performSelector:@selector(saveNow) withObject:nil afterDelay:wait];
@@ -362,6 +363,13 @@ static NSInteger sCopiedAt;
     }
 }
 
+- (void)saveBeforeLeaving {
+    [self saveNow];
+    // The queue is serial: once an empty block has run on it, the save before it is done.
+    dispatch_sync(_saving, ^{
+                  });
+}
+
 #pragma mark - For the self test
 
 - (NSString *)mismatch {
@@ -424,11 +432,21 @@ static NSInteger sCopiedAt;
         }];
     dispatch_async(_saving, ^{
         NSError *error = nil;
+        CFTimeInterval began = CACurrentMediaTime();
         BOOL saved = WESaveParagraphs(data, paragraphs, path, versions, [NSDate date], &error);
+        // For the PC: how long a save takes, and whether it worked.
+        [[NSString stringWithFormat:@"%@ in %.2f s\n", saved ? @"saved" : @"NOT saved",
+                                    CACurrentMediaTime() - began]
+            writeToFile:@"/var/mobile/Media/WordEditor/save.txt"
+             atomically:YES
+               encoding:NSUTF8StringEncoding
+                  error:NULL];
         dispatch_async(dispatch_get_main_queue(), ^{
             if (saved) {
                 self->_saved = changes;
                 [self->_store touchDocument:self->_identifier];
+                if (self->_editor.changes == changes)
+                    [self.delegate sessionUnsaved:NO];
             } else {
                 self->_keptVersion = versions ? NO : self->_keptVersion;
                 [self.delegate

@@ -72,6 +72,7 @@ static NSString *Escaped(NSString *value) {
 - (void)insertText:(NSString *)text atIndex:(NSUInteger)index {
     if (self.lock || !text.length)
         return;
+    self.pristine = NO;
     index = Whole(self.text, index);
     NSMutableString *clean = [NSMutableString stringWithString:text];
     NSString *lineBreak = [NSString stringWithFormat:@"%C", (unichar)0x2028];
@@ -102,6 +103,7 @@ static NSString *Escaped(NSString *value) {
 - (void)deleteRange:(NSRange)range {
     if (self.lock)
         return;
+    self.pristine = NO;
     range = WholeRange(self.text, range);
     if (!range.length)
         return;
@@ -133,6 +135,7 @@ static NSString *Escaped(NSString *value) {
 - (WEParagraph *)splitAtIndex:(NSUInteger)index {
     if (self.lock)
         return nil;
+    self.pristine = NO;
     index = Whole(self.text, index);
     WEParagraph *rest = [WEParagraph paragraphWithProperties:self.properties];
     rest.preservesSpace = self.preservesSpace;
@@ -172,6 +175,7 @@ static NSString *Escaped(NSString *value) {
 - (BOOL)appendParagraph:(WEParagraph *)next {
     if (self.lock || next.lock || [self endsSection] || [next endsSection])
         return NO;
+    self.pristine = NO;
     NSUInteger offset = self.text.length;
     if (!offset && !self.markers.count)
         self.properties = next.properties;
@@ -195,6 +199,7 @@ static NSString *Escaped(NSString *value) {
 - (void)setRunProperty:(NSString *)name element:(NSString *)element range:(NSRange)range {
     if (self.lock)
         return;
+    self.pristine = NO;
     range = WholeRange(self.text, range);
     if (!range.length)
         return;
@@ -208,8 +213,10 @@ static NSString *Escaped(NSString *value) {
 }
 
 - (void)setProperty:(NSString *)name element:(NSString *)element {
-    if (!self.lock)
-        self.properties = WEPropertySet(self.properties, @"w:pPr", name, element);
+    if (self.lock)
+        return;
+    self.pristine = NO;
+    self.properties = WEPropertySet(self.properties, @"w:pPr", name, element);
 }
 
 - (void)setStyle:(NSString *)styleId {

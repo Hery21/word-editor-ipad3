@@ -165,7 +165,7 @@ BOOL WESaveParagraphs(NSData *original, NSArray<WEParagraph *> *paragraphs, NSSt
     NSMutableArray *kept = [NSMutableArray array]; // the new bytes must outlive the save
     for (WEParagraph *p in paragraphs) {
         piece->source = p.block;
-        NSData *xml = p.block == WEBodyNew ? [p XMLData] : [p changedData];
+        NSData *xml = p.block == WEBodyNew ? [p XMLData] : p.pristine ? nil : [p changedData];
         if (xml) {
             [kept addObject:xml];
             piece->bytes = (const uint8_t *)xml.bytes;
