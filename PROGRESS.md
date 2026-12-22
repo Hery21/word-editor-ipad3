@@ -14,7 +14,7 @@
 | Phase | State | Tasks done | File |
 |---|---|---|---|
 | 0. Setup and speed test | **Waiting for the iPad** | 1 of 5 | [phase-0](progress/phase-0.md) |
-| 1. Safe file core | Started on `wip/phase-1`, 1.1 and 1.4 unchecked | 0 of 8 | [phase-1](progress/phase-1.md) |
+| 1. Safe file core | Started on `wip/phase-1`, 1.1, 1.2 and 1.4 unchecked | 0 of 8 | [phase-1](progress/phase-1.md) |
 | 2. Document model | Not started | 0 of 8 | [phase-2](progress/phase-2.md) |
 | 3. Viewer app | Not started | 0 of 8 | [phase-3](progress/phase-3.md) |
 | 4. Text editing | Not started | 0 of 9 | [phase-4](progress/phase-4.md) |
