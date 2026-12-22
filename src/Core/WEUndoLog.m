@@ -78,7 +78,7 @@ static BOOL IsSpaceAt(NSString *string, NSUInteger index) {
         step.length = step.length - removed.length + length;
         return YES;
     }
-    BOOL continuesBackspacing = length == 0 && step.length == 0 && end == step.location;
+    BOOL continuesBackspacing = length == 0 && end == step.location;
     if (continuesBackspacing) {
         NSMutableAttributedString *both =
             [[NSMutableAttributedString alloc] initWithAttributedString:removed];
