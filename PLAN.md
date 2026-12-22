@@ -124,6 +124,8 @@ Change one only with a new entry that says why.
 | D13 | No network code at all | No accounts, no tracking, and old iOS has trouble with modern secure connections anyway |
 | D14 | New classes use the prefix `WE` | Independent of the app's final name |
 | D15 | Undo is recorded where characters change (`WETextStorage`), not in the keyboard code | Keyboard, autocorrect, paste and input methods all pass through that one method |
+| D16 | Templates (`.dotx`) and files with a password to modify open read-only. A main part using a missing relationship id is refused as damaged. A missing settings part is accepted. No size limit until Phase 0 measures one | When in doubt, do not write. Word accepts a missing settings part. The Word analysis shows which file types Word opens, not how it treats these cases, so these are our own choices |
+| D17 | A saved zip keeps every entry in order; unchanged ones are copied as they are. The changed part is deflated and re-dated, and keeps its extra field | Smallest change to the file. An old timestamp in the extra field does no harm, and Word writes none |
 
 ---
 

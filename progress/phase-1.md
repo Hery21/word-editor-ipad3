@@ -4,15 +4,15 @@ Details: `PLAN.md`, section 8, Phase 1. Overview: [PROGRESS.md](../PROGRESS.md).
 
 ## Where it stands
 
-Started on branch `wip/phase-1`, written on Windows. 1.6, the body writer and the saver, is next. Tasks 1.1 to 1.5 are built and tested in the assistant's sandbox only, **not yet with `make check` on the Linux PC**. What the Linux PC must check: [linux-agent-checklist.md](linux-agent-checklist.md). Phase 0 is not needed first: this phase does not depend on the speed test.
+Tasks 1.1 to 1.5 are checked on the Linux PC (branch `wip/phase-1`). 1.6, the body writer and the saver, is next. The Core tests have not run on the iPad. Phase 0 is not needed first: this phase does not depend on the speed test.
 
 ## Tasks
 
-- [~] **1.1** `WEXMLScanner`. *Missing: `make check` on the Linux PC*
-- [~] **1.2** Raw bytes from `RDZipArchive`. *Missing: `make check` on the Linux PC*
-- [~] **1.3** `WEPackage`. *Missing: `make check` on the Linux PC*
-- [~] **1.4** `WEBlockIndex`. *Missing: `make check` on the Linux PC*
-- [~] **1.5** Zip writer. *Missing: `make check` on the Linux PC*
+- [x] **1.1** `WEXMLScanner`.
+- [x] **1.2** Raw bytes from `RDZipArchive`.
+- [x] **1.3** `WEPackage`.
+- [x] **1.4** `WEBlockIndex`.
+- [x] **1.5** Zip writer.
 - [ ] **1.6** `WEBodyWriter` and `WESaver`
 - [ ] **1.7** `wecheck` tool
 - [ ] **1.8** Failure tests
@@ -29,6 +29,7 @@ Started on branch `wip/phase-1`, written on Windows. 1.6, the body writer and th
 
 Newest first.
 
+- **Dec 22 2026:** 1.1 to 1.5 checked on the Linux PC: 118 tests, `make format-check` and the iPad build pass, mutation checks done (notes in the checklist). Compared with the plan: one gap, a declared encoding other than UTF-8 opened for editing, now read-only. Defaults recorded as D16 and D17.
 - **Dec 22 2026:** 1.5 zip writer (commits f3f24e68a, 3e3a7d678): `WEZipWriter`, plain C with zlib, writes each entry from its original central directory record, so names, extra fields, comments, attributes and times stay byte for byte; unchanged entries are copied still compressed, the changed part is deflated afresh and dated at the save; sizes always in the local header (flag bit 3 cleared); refuses encryption, unknown methods, size mismatches, empty or repeated names and anything needing ZIP64. 12 tests. `WEZipRewrite` rewrites an `RDZipArchive` with it, using the new `centralRecordForEntry:error:`, 7 tests. Checked in the assistant's sandbox only: the C tests pass with gcc, AddressSanitizer and UBSan; a real zip with data descriptors and extra fields, rewritten, passes `unzip -t` and Python's zipfile with names, order, extra fields, attributes and contents kept; failing each allocation in turn always gives out-of-memory with nothing leaked; 24 of 25 mutations caught (the 25th is equivalent); clang-format 23 clean. **Not run:** the Objective-C tests and the `RDZipArchive` change (no Objective-C compiler in the sandbox), the iPad build. Open question in the checklist: timestamp extra fields on the changed part.
 - **Dec 22 2026:** 1.3 `WEPackage` (commits 2ec4f860e, 0bed17762): `WEPackageCheck`, plain C, finds the main document through `_rels/.rels`, checks the content types, relationships, relationship ids and settings, and decides refuse (old or encrypted, not a zip, damaged with the part named, no or several main documents, not a Word document, out of memory), read only (signed, macros, template, protection, write protection, Strict, unusual prefix) or edit, 19 tests; `WEPackageZip` runs it on a zip in memory, 6 tests. Checked in the assistant's sandbox only: the C tests pass with gcc, AddressSanitizer and UBSan, against **reconstructed** copies of 1.1 and 1.4; failing each allocation in turn always refuses cleanly with nothing leaked; 29 of 29 mutations caught; clang-format 23 clean. **Not run:** anything against the committed 1.1 and 1.4, the Objective-C tests, the iPad build. Provisional defaults and the Linux steps: [linux-agent-checklist.md](linux-agent-checklist.md).
 - **Dec 22 2026:** 1.2 (commits 888cb8606, f95b2cbfd; the copy and zlib commits are from plan 03): Vidya's `RDZipArchive`, `RDZipBuilder` and their 20 tests copied unchanged; the app now links zlib; new `rawDataForEntry:info:error:` gives an entry's stored bytes with its method, flags, checksum, sizes, time and date, with the same checks as reading but no inflating, 5 tests. Checked in the assistant's sandbox only: compiles against a stand-in Foundation (host style and ARC), the tests' byte offsets and expected errors hold on a Python model of the zip, clang-format 23 is clean. **Not run:** any of these Objective-C tests, which need GNUstep.

@@ -88,18 +88,18 @@ If clang-format rewrapped a line, use the new text.
 
 ## 5. Provisional decisions to confirm with the owner
 
-The owner said "defaults for now". These are the defaults, not final decisions. Ask before changing any of them, and record a confirmed one as a D-number in `PLAN.md` section 4.
+Confirmed Dec 22 2026: the owner asked the assistant to decide. Recorded as **D16** and **D17** in `PLAN.md` section 4.
 
-- [ ] A template (`.dotx`) opens read-only
-- [ ] `w:writeProtection` (a password to modify) opens read-only
-- [ ] A main document using a relationship id that does not exist is refused as damaged
-- [ ] A settings relationship whose part is missing is accepted (Word opens such files)
-- [ ] No file size limit until Phase 0 measures one
-- [ ] The rewritten zip: entries in their original order; unchanged ones keep their time, extra field and everything else; the changed part is deflated at the default level and dated at the save. **Open question:** the changed part also keeps its extra field, which can hold an older timestamp (the "UT" field some zip tools add; Word adds none). Ask whether to drop timestamp fields from the changed part
+- [x] A template (`.dotx`) opens read-only
+- [x] `w:writeProtection` (a password to modify) opens read-only
+- [x] A main document using a relationship id that does not exist is refused as damaged
+- [x] A settings relationship whose part is missing is accepted (Word opens such files)
+- [x] No file size limit until Phase 0 measures one
+- [x] The rewritten zip: entries in their original order; unchanged ones keep their time, extra field and everything else; the changed part is deflated at the default level and dated at the save. Decided: the changed part keeps its extra field.
 
 ## 6. When everything above is ticked
 
-- [ ] In `progress/phase-1.md`, change `[~]` to `[x]` for 1.1 to 1.5, drop their *Missing: ...* notes, update "Where it stands", and add a log entry with the test count
-- [ ] In `PROGRESS.md`, update the phase 1 row (tasks done: 5 of 8)
-- [ ] Commit: `docs: record tasks 1.1 to 1.5 as checked on Linux`
+- [x] In `progress/phase-1.md`, change `[~]` to `[x]` for 1.1 to 1.5, drop their *Missing: ...* notes, update "Where it stands", and add a log entry with the test count
+- [x] In `PROGRESS.md`, update the phase 1 row (tasks done: 5 of 8)
+- [x] Commit: `docs: record tasks 1.1 to 1.5 as checked on Linux`
 - [ ] Still not covered: running the Core tests **on the iPad** (`PLAN.md` risk table), which needs the owner
