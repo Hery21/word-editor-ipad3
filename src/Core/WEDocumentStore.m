@@ -143,4 +143,51 @@ static NSInteger NewestFirst(id a, id b, void *context) {
         [[NSFileManager defaultManager] removeItemAtPath:[self folderOf:identifier] error:NULL];
 }
 
+- (NSString *)versionsFolderOfDocument:(NSString *)identifier {
+    return [[self folderOf:identifier] stringByAppendingPathComponent:@"versions"];
+}
+
+- (NSArray<NSString *> *)versionsOfDocument:(NSString *)identifier {
+    NSFileManager *files = [NSFileManager defaultManager];
+    NSString *folder = [self versionsFolderOfDocument:identifier];
+    NSMutableArray *names = [NSMutableArray array];
+    for (NSString *name in [files contentsOfDirectoryAtPath:folder error:NULL])
+        if ([name hasSuffix:@".docx"])
+            [names addObject:name];
+    [names sortUsingSelector:@selector(compare:)];
+    NSMutableArray *paths = [NSMutableArray array];
+    for (NSString *name in [names reverseObjectEnumerator])
+        [paths addObject:[folder stringByAppendingPathComponent:name]];
+    NSString *original =
+        [[self folderOf:identifier] stringByAppendingPathComponent:@"original.docx"];
+    if ([files fileExistsAtPath:original])
+        [paths addObject:original];
+    return paths;
+}
+
+- (BOOL)restoreVersion:(NSString *)path ofDocument:(NSString *)identifier {
+    NSData *wanted = [NSData dataWithContentsOfFile:path];
+    if (!wanted)
+        return NO;
+    NSString *current = [self pathOfDocument:identifier];
+    NSData *now = [NSData dataWithContentsOfFile:current];
+    NSString *folder = [self versionsFolderOfDocument:identifier];
+    NSString *name =
+        [NSString stringWithFormat:@"%013lld.docx",
+                                   (long long)([[NSDate date] timeIntervalSince1970] * 1000)];
+    if (now && !([[NSFileManager defaultManager] createDirectoryAtPath:folder
+                                           withIntermediateDirectories:YES
+                                                            attributes:nil
+                                                                 error:NULL] &&
+                 [now writeToFile:[folder stringByAppendingPathComponent:name] atomically:YES]))
+        return NO;
+    return [wanted writeToFile:current atomically:YES];
+}
+
+- (void)touchDocument:(NSString *)identifier {
+    [self set:[NSNumber numberWithDouble:[[NSDate date] timeIntervalSince1970]]
+            forKey:@"date"
+        ofDocument:identifier];
+}
+
 @end

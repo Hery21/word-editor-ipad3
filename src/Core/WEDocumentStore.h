@@ -34,6 +34,15 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setPosition:(NSInteger)position ofDocument:(NSString *)identifier;
 - (void)removeDocument:(NSString *)identifier;
 
+/// Where a save keeps the states it replaces.
+- (NSString *)versionsFolderOfDocument:(NSString *)identifier;
+/// The older states, newest first, and last the file as it was imported.
+- (NSArray<NSString *> *)versionsOfDocument:(NSString *)identifier;
+/// Makes `path` the current document; what was there becomes a version.
+- (BOOL)restoreVersion:(NSString *)path ofDocument:(NSString *)identifier;
+/// Notes that the document was just saved, so it sorts first.
+- (void)touchDocument:(NSString *)identifier;
+
 @end
 
 NS_ASSUME_NONNULL_END

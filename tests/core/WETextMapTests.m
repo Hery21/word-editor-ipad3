@@ -61,14 +61,14 @@ RDTest(storeListsAndRestoresVersions) {
         stringByAppendingPathComponent:@"original.docx"];
     [@"first" writeToFile:original atomically:NO encoding:NSUTF8StringEncoding error:NULL];
     [@"now" writeToFile:current atomically:NO encoding:NSUTF8StringEncoding error:NULL];
-    for (NSString *name in @[ @"1000000000000.docx", @"2000000000000.docx", @"notes.txt" ])
+    for (NSString *name in @[ @"1000000000000.docx", @"1500000000000.docx", @"notes.txt" ])
         [name writeToFile:[folder stringByAppendingPathComponent:name]
                atomically:NO
                  encoding:NSUTF8StringEncoding
                     error:NULL];
     NSArray *versions = [store versionsOfDocument:@"x"];
     RDAssertEqualInt(3, versions.count);
-    RDAssertEqualObjects(@"2000000000000.docx", [[versions objectAtIndex:0] lastPathComponent]);
+    RDAssertEqualObjects(@"1500000000000.docx", [[versions objectAtIndex:0] lastPathComponent]);
     RDAssertEqualObjects(original, [versions lastObject]);
     RDAssertTrue([store restoreVersion:[versions lastObject] ofDocument:@"x"]);
     RDAssertEqualObjects(@"first", [NSString stringWithContentsOfFile:current

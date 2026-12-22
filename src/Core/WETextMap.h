@@ -17,8 +17,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Puts blocks of these lengths where the blocks in `range` were.
 - (void)replaceBlocks:(NSRange)range
-              lengths:(const NSUInteger *)lengths
-          decorations:(const NSUInteger *)decorations
+              lengths:(nullable const NSUInteger *)lengths
+          decorations:(nullable const NSUInteger *)decorations
                 count:(NSUInteger)count;
 
 /// The text a block covers, newline included.
