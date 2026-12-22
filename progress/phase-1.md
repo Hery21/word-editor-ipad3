@@ -4,7 +4,7 @@ Details: `PLAN.md`, section 8, Phase 1. Overview: [PROGRESS.md](../PROGRESS.md).
 
 ## Where it stands
 
-Tasks 1.1 to 1.5 are checked on the Linux PC (branch `wip/phase-1`). 1.6, the body writer and the saver, is built and checked. 1.7, the `wecheck` tool, is next: it is the first run on real documents and LibreOffice. The Core tests have not run on the iPad. Phase 0 is not needed first: this phase does not depend on the speed test.
+All tasks built and checked on the Linux PC. **Waiting for the owner:** open the two saved files in real Word ([owner-checks.md](owner-checks.md)).
 
 ## Tasks
 
@@ -14,21 +14,22 @@ Tasks 1.1 to 1.5 are checked on the Linux PC (branch `wip/phase-1`). 1.6, the bo
 - [x] **1.4** `WEBlockIndex`.
 - [x] **1.5** Zip writer.
 - [x] **1.6** `WEBodyWriter` and `WESaver`
-- [ ] **1.7** `wecheck` tool
-- [ ] **1.8** Failure tests
+- [x] **1.7** `wecheck` tool
+- [x] **1.8** Failure tests
 
 ## Done when
 
-- [ ] Save without edits keeps every part identical
-- [ ] One edit changes one block
-- [ ] Every failure test leaves the original intact
-- [ ] LibreOffice opens the results
+- [x] Save without edits keeps every part identical
+- [x] One edit changes one block
+- [x] Every failure test leaves the original intact
+- [x] LibreOffice opens the results
 - [ ] The owner opens a few in real Word
 
 ## Log
 
 Newest first.
 
+- **Dec 22 2026:** 1.7 `wecheck` (`make wecheck`): both real documents (1,484 and 1,497 paragraphs) save unchanged and with one edit, only the edited block differs, and LibreOffice gives the same text. 1.8: full disk, killed while writing, damaged input and a spoiled write all keep the old file. 135 tests.
 - **Dec 22 2026:** 1.6: `WEBodyWriter` splices kept, changed, added and removed blocks into the original bytes and never drops the last section settings; `WESaveDocument` writes beside the file, reads it back, keeps up to 5 versions and swaps with one rename. 13 tests, 131 in total, iPad build passes. Mutation checks: all caught except skipping the read-back check, which needs a fault to be injected (**for 1.8**). Not yet run on a real document. The Phase 3 caller must pass the versions folder only on the first save of a session.
 - **Dec 22 2026:** 1.1 to 1.5 checked on the Linux PC: 118 tests, `make format-check` and the iPad build pass, mutation checks done (notes in the checklist). Compared with the plan: one gap, a declared encoding other than UTF-8 opened for editing, now read-only. Defaults recorded as D16 and D17.
 - **Dec 22 2026:** 1.5 zip writer (commits f3f24e68a, 3e3a7d678): `WEZipWriter`, plain C with zlib, writes each entry from its original central directory record, so names, extra fields, comments, attributes and times stay byte for byte; unchanged entries are copied still compressed, the changed part is deflated afresh and dated at the save; sizes always in the local header (flag bit 3 cleared); refuses encryption, unknown methods, size mismatches, empty or repeated names and anything needing ZIP64. 12 tests. `WEZipRewrite` rewrites an `RDZipArchive` with it, using the new `centralRecordForEntry:error:`, 7 tests. Checked in the assistant's sandbox only: the C tests pass with gcc, AddressSanitizer and UBSan; a real zip with data descriptors and extra fields, rewritten, passes `unzip -t` and Python's zipfile with names, order, extra fields, attributes and contents kept; failing each allocation in turn always gives out-of-memory with nothing leaked; 24 of 25 mutations caught (the 25th is equivalent); clang-format 23 clean. **Not run:** the Objective-C tests and the `RDZipArchive` change (no Objective-C compiler in the sandbox), the iPad build. Open question in the checklist: timestamp extra fields on the changed part.
