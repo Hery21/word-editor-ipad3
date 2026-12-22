@@ -182,3 +182,48 @@ RDTest(undoLogSurvivesRandomEditing) {
         RDAssertEqualObjects(end, text.string);
     }
 }
+
+/// Reports every change to its log, the log's own ones included, like the app's text storage.
+@interface WERecordingText : NSMutableAttributedString {
+    NSMutableAttributedString *_text;
+    WEUndoLog *_log;
+}
+@property (nonatomic, retain) WEUndoLog *log;
+@end
+
+@implementation WERecordingText
+@synthesize log = _log;
+- (instancetype)initWithString:(NSString *)string attributes:(NSDictionary *)attributes {
+    // Not [super init...]: GNUstep's calls back here.
+    _text = [[NSMutableAttributedString alloc] initWithString:string attributes:attributes];
+    return self;
+}
+- (NSString *)string {
+    return _text.string;
+}
+- (NSDictionary *)attributesAtIndex:(NSUInteger)index effectiveRange:(NSRangePointer)range {
+    return [_text attributesAtIndex:index effectiveRange:range];
+}
+- (void)setAttributes:(NSDictionary *)attributes range:(NSRange)range {
+    [_text setAttributes:attributes range:range];
+}
+- (void)replaceCharactersInRange:(NSRange)range withString:(NSString *)string {
+    [_log recordReplacing:[_text attributedSubstringFromRange:range]
+               atLocation:range.location
+               withString:string];
+    [_text replaceCharactersInRange:range withString:string];
+}
+@end
+
+RDTest(undoDoesNotRecordItsOwnChanges) {
+    WEUndoLog *log = [[WEUndoLog alloc] init];
+    WERecordingText *text = [[WERecordingText alloc] initWithString:@"" attributes:nil];
+    text.log = log;
+    [text replaceCharactersInRange:NSMakeRange(0, 0) withString:@"abc"];
+    [log undoInText:text];
+    RDAssertEqualObjects(@"", text.string);
+    RDAssertTrue(!log.canUndo && log.canRedo);
+    [log redoInText:text];
+    RDAssertEqualObjects(@"abc", text.string);
+    RDAssertTrue(log.canUndo && !log.canRedo);
+}
