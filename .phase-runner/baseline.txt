@@ -1,0 +1,46 @@
+﻿
+
+===== npx tsc -b =====
+
+[41m                                                                               [0m
+[41m[37m                This is not the tsc command you are looking for                [0m
+[41m                                                                               [0m
+
+To get access to the TypeScript compiler, [34mtsc[0m, from the command line either:
+
+- Use [1mnpm install typescript[0m to first add TypeScript to your project [1mbefore[0m using npx
+- Use [1myarn[0m to avoid accidentally running code from un-installed packages
+exit code: 1
+
+===== npm run lint =====
+npm error code ENOENT
+npm error syscall open
+npm error path D:\Hery\experiment\wordcraft-ipad3\package.json
+npm error errno -4058
+npm error enoent Could not read package.json: Error: ENOENT: no such file or directory, open 'D:\Hery\experiment\wordcraft-ipad3\package.json'
+npm error enoent This is related to npm not being able to find a file.
+npm error enoent
+npm error A complete log of this run can be found in: C:\Users\hery_ciaputra\AppData\Local\npm-cache\_logs\2026-12-22T08_01_14_117Z-debug-0.log
+exit code: -4058
+
+===== npm run format:check =====
+npm error code ENOENT
+npm error syscall open
+npm error path D:\Hery\experiment\wordcraft-ipad3\package.json
+npm error errno -4058
+npm error enoent Could not read package.json: Error: ENOENT: no such file or directory, open 'D:\Hery\experiment\wordcraft-ipad3\package.json'
+npm error enoent This is related to npm not being able to find a file.
+npm error enoent
+npm error A complete log of this run can be found in: C:\Users\hery_ciaputra\AppData\Local\npm-cache\_logs\2026-12-22T08_01_14_593Z-debug-0.log
+exit code: -4058
+
+===== npm test =====
+npm error code ENOENT
+npm error syscall open
+npm error path D:\Hery\experiment\wordcraft-ipad3\package.json
+npm error errno -4058
+npm error enoent Could not read package.json: Error: ENOENT: no such file or directory, open 'D:\Hery\experiment\wordcraft-ipad3\package.json'
+npm error enoent This is related to npm not being able to find a file.
+npm error enoent
+npm error A complete log of this run can be found in: C:\Users\hery_ciaputra\AppData\Local\npm-cache\_logs\2026-12-22T08_01_15_082Z-debug-0.log
+exit code: -4058
