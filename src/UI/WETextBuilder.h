@@ -30,6 +30,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (WEBuiltText *)buildNext:(NSUInteger)count;
 /// The list label of every paragraph ("" for those not in a list), counted from the top.
 - (NSArray<NSString *> *)labelsFor:(NSArray<WEParagraph *> *)paragraphs;
+/// Whether a paragraph has a list label.
+- (BOOL)isListParagraph:(WEParagraph *)paragraph;
 /// One block. `*decoration` gets the number of characters before the paragraph's own.
 - (NSAttributedString *)textFor:(WEParagraph *)paragraph
                           label:(NSString *)label

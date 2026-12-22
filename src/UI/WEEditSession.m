@@ -132,7 +132,7 @@ static NSInteger sCopiedAt;
 /// Shows what an edit did, and any list numbers that moved because of it.
 - (void)show:(WEChange *)change {
     NSArray<NSString *> *before = _labels ?: [self labelsBefore:change];
-    NSMutableArray *labels = [[_builder labelsFor:_editor.paragraphs] mutableCopy];
+    NSMutableArray *labels = [self labelsAfter:change from:before];
     _labels = labels;
     [self render:change.first removing:change.removed adding:change.inserted];
     for (NSUInteger i = 0; i < labels.count; i++) {
@@ -145,6 +145,25 @@ static NSInteger sCopiedAt;
     NSUInteger at = [_map indexAt:change.caret];
     _view.selectedRange = NSMakeRange(at, 0);
     [_view scrollRangeToVisible:_view.selectedRange];
+}
+
+/// The labels after an edit. Counting them all takes long enough to be felt at every Return, and is
+/// only needed when a list item was there before or is there now.
+- (NSMutableArray<NSString *> *)labelsAfter:(WEChange *)change from:(NSArray<NSString *> *)before {
+    BOOL list = NO;
+    for (NSUInteger i = change.first; i < change.first + change.removed; i++)
+        list = list || before[i].length > 0;
+    for (NSUInteger i = change.first; i < change.first + change.inserted; i++)
+        list = list || [_builder isListParagraph:_editor.paragraphs[i]];
+    if (list)
+        return [[_builder labelsFor:_editor.paragraphs] mutableCopy];
+    NSMutableArray *labels = [before mutableCopy];
+    NSMutableArray *none = [NSMutableArray array];
+    for (NSUInteger i = 0; i < change.inserted; i++)
+        [none addObject:@""];
+    [labels replaceObjectsInRange:NSMakeRange(change.first, change.removed)
+             withObjectsFromArray:none];
+    return labels;
 }
 
 /// The labels as they are on screen, before the first edit has made us keep them.

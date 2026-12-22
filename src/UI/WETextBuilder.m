@@ -291,6 +291,10 @@ static NSString *Visible(NSString *label) {
     return labels;
 }
 
+- (BOOL)isListParagraph:(WEParagraph *)p {
+    return p.lock != WELockNotParagraph && [self layoutFor:p].numberingId > 0;
+}
+
 /// A table, or a content control or other wrapper: shown, never hidden, never edited.
 - (NSAttributedString *)textForBlock:(WEParagraph *)p {
     NSMutableAttributedString *out = [[NSMutableAttributedString alloc] init];
