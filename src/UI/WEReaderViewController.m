@@ -40,7 +40,10 @@ static const CGFloat kMargin = 48;
     WEDocumentStore *_store;
     WEStoredDocument *_document;
     UITextView *_textView;
-    WEBuiltText *_built;
+    NSMutableAttributedString *_original; // what is shown, without any find highlight
+    NSMutableArray<NSNumber *> *_blockStarts;
+    NSMutableArray<WEHeading *> *_headings;
+    dispatch_queue_t _building;
     UISearchBar *_search;
     NSRange _found;
 }
@@ -84,40 +87,70 @@ static const CGFloat kMargin = 48;
     [self open];
 }
 
+/// Blocks built before anything is shown: a few screens, and as far as the place last read.
+static const NSUInteger kFirstBlocks = 80;
+
 - (void)open {
     CFTimeInterval began = CACurrentMediaTime();
     NSString *path = [_store pathOfDocument:_document.identifier];
     // Pictures and tables are sized for the width now; rotating keeps them.
     CGFloat width =
         self.view.bounds.size.width - 2 * kMargin - 2 * _textView.textContainer.lineFragmentPadding;
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
+    NSUInteger first = MAX(kFirstBlocks, (NSUInteger)MAX(0, _document.position) + 40);
+    _building = dispatch_queue_create("we.build", DISPATCH_QUEUE_SERIAL);
+    dispatch_set_target_queue(_building,
+                              dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0));
+    dispatch_async(_building, ^{
         NSString *why = nil;
         NSData *data = [NSData dataWithContentsOfFile:path];
         WEDocument *document = data ? [WEDocument documentWithData:data message:&why] : nil;
-        CFTimeInterval read = CACurrentMediaTime();
-        WEBuiltText *built = document ? WEBuildText(document, width) : nil;
-        CFTimeInterval ready = CACurrentMediaTime();
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if (!built) {
+        if (!document) {
+            dispatch_async(dispatch_get_main_queue(), ^{
                 self->_textView.text = why ?: @"The document could not be read.";
-                return;
-            }
-            self->_built = built;
-            self->_textView.attributedText = built.text;
-            self.navigationItem.prompt = document.readOnlyMessage;
-            CFTimeInterval set = CACurrentMediaTime();
-            [self goToBlock:self->_document.position];
+            });
+            return;
+        }
+        CFTimeInterval read = CACurrentMediaTime();
+        WETextBuilder *builder = [[WETextBuilder alloc] initWithDocument:document width:width];
+        WEBuiltText *start = [builder buildNext:first];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self showStart:start of:document];
             [CATransaction flush];
             CFTimeInterval shown = CACurrentMediaTime();
-            [self
-                report:[NSString
-                           stringWithFormat:@"opened %lu blocks, %lu characters in %.2f s: read "
-                                            @"%.2f, build %.2f, set %.2f, draw %.2f\n",
-                                            (unsigned long)document.paragraphs.count,
-                                            (unsigned long)built.text.length, shown - began,
-                                            read - began, ready - read, set - ready, shown - set]];
+            dispatch_async(self->_building, ^{
+                WEBuiltText *rest = [builder buildNext:NSUIntegerMax];
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    CFTimeInterval ready = CACurrentMediaTime();
+                    [self append:rest];
+                    [CATransaction flush];
+                    [self report:[NSString
+                                     stringWithFormat:
+                                         @"opened %lu blocks, %lu characters: first text %.2f s "
+                                         @"(read %.2f), all %.2f s, adding the rest froze %.2f\n",
+                                         (unsigned long)document.paragraphs.count,
+                                         (unsigned long)self->_original.length, shown - began,
+                                         read - began, CACurrentMediaTime() - began,
+                                         CACurrentMediaTime() - ready]];
+                });
+            });
         });
     });
+}
+
+- (void)showStart:(WEBuiltText *)start of:(WEDocument *)document {
+    _original = [start.text mutableCopy];
+    _blockStarts = [start.blockStarts mutableCopy];
+    _headings = [start.headings mutableCopy];
+    _textView.attributedText = start.text;
+    self.navigationItem.prompt = document.readOnlyMessage;
+    [self goToBlock:_document.position];
+}
+
+- (void)append:(WEBuiltText *)rest {
+    [_original appendAttributedString:rest.text];
+    [_blockStarts addObjectsFromArray:rest.blockStarts];
+    [_headings addObjectsFromArray:rest.headings];
+    [_textView.textStorage appendAttributedString:rest.text];
 }
 
 /// The opening time, where the PC can fetch it.
@@ -142,13 +175,13 @@ static const CGFloat kMargin = 48;
 }
 
 - (void)goToBlock:(NSInteger)block {
-    if (block > 0 && (NSUInteger)block < _built.blockStarts.count)
-        [self goToLocation:_built.blockStarts[block].unsignedIntegerValue];
+    if (block > 0 && (NSUInteger)block < _blockStarts.count)
+        [self goToLocation:_blockStarts[block].unsignedIntegerValue];
 }
 
 /// The block at the top of the screen, kept for next time.
 - (void)remember {
-    if (!_built)
+    if (!_blockStarts)
         return;
     CGPoint top =
         CGPointMake(0, MAX(0, _textView.contentOffset.y - _textView.textContainerInset.top + 1));
@@ -156,8 +189,8 @@ static const CGFloat kMargin = 48;
                                                            inTextContainer:_textView.textContainer
                                   fractionOfDistanceBetweenInsertionPoints:NULL];
     NSInteger block = 0;
-    while ((NSUInteger)block + 1 < _built.blockStarts.count &&
-           _built.blockStarts[block + 1].unsignedIntegerValue <= character)
+    while ((NSUInteger)block + 1 < _blockStarts.count &&
+           _blockStarts[block + 1].unsignedIntegerValue <= character)
         block++;
     _document.position = block;
     [_store setPosition:block ofDocument:_document.identifier];
@@ -170,7 +203,7 @@ static const CGFloat kMargin = 48;
 
 - (void)showHeadings:(UIBarButtonItem *)button {
     WEHeadingsViewController *list = [[WEHeadingsViewController alloc] init];
-    list.headings = _built.headings;
+    list.headings = _headings;
     __weak typeof(self) weakSelf = self;
     list.chosen = ^(WEHeading *heading) {
         [weakSelf dismissViewControllerAnimated:YES completion:nil];
@@ -200,7 +233,7 @@ static const CGFloat kMargin = 48;
     if (_found.length && NSMaxRange(_found) <= _textView.textStorage.length)
         [_textView.textStorage
             replaceCharactersInRange:_found
-                withAttributedString:[_built.text attributedSubstringFromRange:_found]];
+                withAttributedString:[_original attributedSubstringFromRange:_found]];
     _found = range;
     if (!range.length)
         return;
@@ -212,7 +245,7 @@ static const CGFloat kMargin = 48;
 
 /// Return goes to the next match, and round to the first after the last.
 - (void)searchBarSearchButtonClicked:(UISearchBar *)bar {
-    NSString *all = _built.text.string;
+    NSString *all = _original.string;
     NSUInteger from = _found.length ? NSMaxRange(_found) : 0;
     NSRange next = [all rangeOfString:bar.text
                               options:NSCaseInsensitiveSearch

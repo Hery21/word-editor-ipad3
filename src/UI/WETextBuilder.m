@@ -304,21 +304,41 @@ static NSAttributedString *ParagraphText(WEDocument *document, WEParagraph *p, C
     return out;
 }
 
-WEBuiltText *WEBuildText(WEDocument *document, CGFloat width) {
+@implementation WETextBuilder {
+    WEDocument *_document;
+    CGFloat _width;
+    NSUInteger _next, _length;
+    NSMutableDictionary *_images;
+    NSMapTable *_made;
+}
+
+- (instancetype)initWithDocument:(WEDocument *)document width:(CGFloat)width {
+    self = [super init];
+    if (self) {
+        _document = document;
+        _width = width;
+        _images = [NSMutableDictionary dictionary];
+        _made = [NSMapTable strongToStrongObjectsMapTable];
+        [document.numbering restart];
+    }
+    return self;
+}
+
+- (WEBuiltText *)buildNext:(NSUInteger)count {
     WEBuiltText *built = [[WEBuiltText alloc] init];
     NSMutableAttributedString *text = [[NSMutableAttributedString alloc] init];
     NSMutableArray *starts = [NSMutableArray array];
     NSMutableArray *headings = [NSMutableArray array];
-    NSMutableDictionary *images = [NSMutableDictionary dictionary];
-    NSMapTable *made = [NSMapTable strongToStrongObjectsMapTable];
-    [document.numbering restart];
-    for (WEParagraph *p in document.paragraphs) {
+    NSArray<WEParagraph *> *blocks = _document.paragraphs;
+    NSUInteger end = count < blocks.count - _next ? _next + count : blocks.count;
+    for (; _next < end; _next++) {
         @autoreleasepool {
-            [starts addObject:@(text.length)];
+            WEParagraph *p = blocks[_next];
+            [starts addObject:@(_length + text.length)];
             if (p.lock == WELockNotParagraph) {
                 NSArray<NSArray<NSString *> *> *rows = WETableRows(p.original);
                 for (NSArray *cells in rows) {
-                    [text appendAttributedString:RowOfTable(cells, width)];
+                    [text appendAttributedString:RowOfTable(cells, _width)];
                     [text appendAttributedString:[[NSAttributedString alloc] initWithString:@"\n"]];
                 }
                 // A content control or other wrapper: its words, shown as locked. Never hidden.
@@ -327,12 +347,15 @@ WEBuiltText *WEBuildText(WEDocument *document, CGFloat width) {
                     [text appendAttributedString:Note([words stringByAppendingString:@"\n"])];
                 continue;
             }
-            [text appendAttributedString:ParagraphText(document, p, width, images, made,
-                                                       text.length, headings)];
+            [text appendAttributedString:ParagraphText(_document, p, _width, _images, _made,
+                                                       _length + text.length, headings)];
         }
     }
+    _length += text.length;
     built.text = text;
     built.blockStarts = starts;
     built.headings = headings;
     return built;
 }
+
+@end
