@@ -10,5 +10,7 @@ done
 [ -n "$ipad" ] || { echo "No iPad 3 found over USB. Plug it in and unlock it." >&2; exit 1; }
 mkdir -p "$to"
 afcclient -u "$ipad" ls /WordEditor/Outbox 2>/dev/null | while IFS= read -r name; do
-    case "$name" in *.docx) afcclient -u "$ipad" get -f "/WordEditor/Outbox/$name" "$to/$name" && echo "$to/$name" ;; esac
+    case "$name" in
+    *.docx) rm -f "$to/$name" && afcclient -u "$ipad" get "/WordEditor/Outbox/$name" "$to/$name" >/dev/null && echo "$to/$name" ;;
+    esac
 done
