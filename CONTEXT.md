@@ -2,6 +2,8 @@
 
 This file is a handoff for a new Claude Code session. Read it before doing anything.
 
+> **Update Dec 22 2026:** see `PLAN.md` (what we are building) and `ANALYSIS.md` (Word 2.0.2 and 2.89). They choose a native Objective-C editor instead of a WordCraft port. Some statements below are outdated: the build host is now Linux with Theos (no Mac or Xcode needed), and the iPad is jailbroken on iOS 9.3.6. For building, read `../IPAD3-BUILD-CONTEXT.md`.
+
 ## Goal
 
 The owner wants to run WordCraft on an iPad 3 (A5X chip, 32-bit ARM, 1 GB RAM, iOS 9.3.5 max). The question so far has been: how much of WordCraft can be rebuilt for that device?
