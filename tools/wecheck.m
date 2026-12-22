@@ -7,7 +7,7 @@
 
 #import "WENumbering.h"
 #import "WEPackageZip.h"
-#import "WEParagraph.h"
+#import "WEParagraphEdit.h"
 #import "WESaver.h"
 #import "WEStyles.h"
 
@@ -129,6 +129,37 @@ static BOOL PrintLists(NSString *path) {
         printf("%s\t%s\n", [label UTF8String], [p.text UTF8String]);
     }
     return YES;
+}
+
+/// Edits the document as typing would, with every operation, saves it and opens the result again:
+/// the owner opens this one in real Word.
+static BOOL Operate(NSData *original, NSData *document, NSString *out) {
+    NSMutableArray *body = [NSMutableArray arrayWithArray:WEParagraphsOfBody(document)];
+    NSUInteger i = body.count / 2;
+    for (; i < body.count; i++) {
+        WEParagraph *p = [body objectAtIndex:i];
+        if (!p.lock && p.text.length > 30 && !p.atoms.count && ![p endsSection])
+            break;
+    }
+    if (i == body.count) {
+        printf("operations: no plain paragraph to work on, skipped\n");
+        return YES;
+    }
+    WEParagraph *p = [body objectAtIndex:i];
+    [p insertText:@"[bold] " atIndex:0];
+    [p setRunProperty:@"w:b" element:@"<w:b/>" range:NSMakeRange(0, 6)];
+    WEParagraph *rest = [p splitAtIndex:p.text.length / 2];
+    [rest insertText:@"[new paragraph, centred] " atIndex:0];
+    [rest setProperty:@"w:jc" element:@"<w:jc w:val=\"center\"/>"];
+    [body insertObject:rest atIndex:i + 1];
+    NSError *error = nil;
+    BOOL saved = WESaveParagraphs(original, body, out, nil, [NSDate date], &error);
+    RDZipArchive *archive = [RDZipArchive archiveAtPath:out error:NULL];
+    NSUInteger reopened =
+        WEParagraphsOfBody([archive dataForEntry:@"word/document.xml" error:NULL]).count;
+    BOOL ok = saved && reopened == body.count;
+    printf("operations: %s, %lu blocks\n", ok ? "OK" : "WRONG", (unsigned long)reopened);
+    return ok;
 }
 
 static BOOL CheckFile(NSString *path, NSString *folder) {
