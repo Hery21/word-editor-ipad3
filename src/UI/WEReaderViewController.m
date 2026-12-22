@@ -49,6 +49,7 @@ static const NSUInteger kLayoutSlice = 1500;
     WETextView *_textView;
     WEEditSession *_session;
     BOOL _loaded; // every block is on screen
+    NSUInteger _blockCount;
     NSString *_readOnly;
     NSAttributedString *_under; // what the highlight covers, to put back
     dispatch_queue_t _building;
@@ -164,6 +165,7 @@ static const NSUInteger kFirstBlocks = 80;
                                                  store:_store
                                             identifier:_document.identifier];
     _session.delegate = self;
+    _blockCount = document.paragraphs.count;
     [_session append:start];
     _laid = 0;
     _readOnly = document.readOnlyMessage;
@@ -215,18 +217,48 @@ static const NSUInteger kFirstBlocks = 80;
     self.navigationItem.rightBarButtonItems = @[ edit, share, find, headings ];
 }
 
+/// Editing starts where the reader is. The keyboard comes when a place is tapped: bringing it up
+/// here would mean choosing a cursor position, and the screen follows the cursor.
 - (void)edit {
+    CGPoint place = _textView.contentOffset;
     _textView.editable = YES;
     [_findBar setReplacing:YES];
     [self placeText];
     [self buttons];
-    // Start typing where the reader is, not at the top.
-    CGPoint top = CGPointMake(0, _textView.contentOffset.y);
-    NSUInteger character = [_textView.layoutManager characterIndexForPoint:top
-                                                           inTextContainer:_textView.textContainer
-                                  fractionOfDistanceBetweenInsertionPoints:NULL];
-    [_textView becomeFirstResponder];
-    _textView.selectedRange = NSMakeRange(character, 0);
+    [self keepPlace:place];
+    // For the PC: whether the screen stayed where it was.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+                       [[NSString stringWithFormat:@"edit: was at %.0f, now at %.0f\n", place.y,
+                                                   self->_textView.contentOffset.y]
+                           writeToFile:@"/var/mobile/Media/WordEditor/edit.txt"
+                            atomically:YES
+                              encoding:NSUTF8StringEncoding
+                                 error:NULL];
+                   });
+}
+
+/// Puts the text back where it was, now and again after UITextView has had its say.
+- (void)keepPlace:(CGPoint)place {
+    [_textView setContentOffset:place animated:NO];
+    __weak UITextView *view = _textView;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [view setContentOffset:place animated:NO];
+    });
+}
+
+/// Scrolls only if the cursor is out of sight, such as under the keyboard that just came up.
+- (void)showCursor {
+    UITextRange *selected = _textView.selectedTextRange;
+    if (!selected)
+        return;
+    CGRect cursor = [_textView caretRectForPosition:selected.end];
+    CGFloat top = _textView.contentOffset.y, height = _textView.bounds.size.height;
+    if (CGRectIsNull(cursor) || CGRectIsInfinite(cursor) ||
+        (CGRectGetMinY(cursor) >= top && CGRectGetMaxY(cursor) <= top + height))
+        return;
+    [_textView setContentOffset:CGPointMake(0, MAX(0, CGRectGetMinY(cursor) - height / 2))
+                       animated:NO];
 }
 
 - (void)done {
@@ -377,8 +409,10 @@ static const NSUInteger kFirstBlocks = 80;
                                                    (unsigned long)length,
                                                    CACurrentMediaTime() - _layStarted,
                                                    _worstSlice * 1000]];
-            if (![_meter runBenchmarkIfAsked] && !_readOnly && [_session runSelfTestIfAsked])
+            if (![_meter runBenchmarkIfAsked] && !_readOnly && [_session runSelfTestIfAsked]) {
+                [self goToBlock:(NSInteger)_blockCount / 2]; // so that Edit has a place to keep
                 [self edit];
+            }
         }
         return;
     }
@@ -602,8 +636,8 @@ static const NSUInteger kFirstBlocks = 80;
     [self placeText];
     if (_found.length)
         [self goToLocation:_found.location down:0.33];
-    else if (_textView.editable)
-        [_textView scrollRangeToVisible:_textView.selectedRange];
+    else if (_textView.editable && _textView.isFirstResponder)
+        [self showCursor];
 }
 
 - (void)viewWillTransitionToSize:(CGSize)size
