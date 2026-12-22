@@ -25,10 +25,18 @@ Plug in the iPad, and run Carbon again if it was rebooted.
   - The share button: **Older versions** brings back the earlier text; **Send to PC**, then `./pull-docs.sh`
   - Search while editing: **Replace** and **All**
 
+- [ ] **Formatting (Phase 5).** On a new document (the **+** button), tap **Edit** and use the bar above the keyboard:
+  - Bold, italic, underline on selected text, and switched on before typing
+  - Style, font, size, colour; alignment and spacing
+  - Bulleted and numbered lists, level in and out, start again at 1
+  - **Insert**: a link, a picture from Photos, a page break; select a picture to resize it
+  - **Done**, close the app, reopen: everything is as you left it
+
 ## Real Word (Phases 1 and 2)
 
 The files are on the Linux PC in `samples/check-in-word/` (private, not in git). Each should open with no repair message. There is the same set for `broken-buddha-2`.
 
+- [ ] `features.docx`: every kind of formatting, made by us from nothing. It should open without repair and show a title, a heading, styled words, a link, three kinds of list items, a picture and two pages
 - [ ] `broken-buddha.same.docx`: looks like the original
 - [ ] `broken-buddha.edited.docx`: one paragraph near the middle ends in `[wecheck]`
 - [ ] `broken-buddha.rewritten.docx`: **every paragraph rebuilt by us**; it should look like the original, 209 pages in LibreOffice
