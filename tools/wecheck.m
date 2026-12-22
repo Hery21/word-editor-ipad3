@@ -1,12 +1,15 @@
 // wecheck [-o folder] file.docx...   (PLAN.md task 1.7, PC only)
+// wecheck -l file.docx              prints each list item: label, tab, text
 // Opens each file, saves it unchanged and with one edit, and reports what differs. Never writes to
 // the input. Exit status 1 when a save breaks a promise: unchanged parts and blocks stay as they
 // were.
 #import <Foundation/Foundation.h>
 
+#import "WENumbering.h"
 #import "WEPackageZip.h"
 #import "WEParagraph.h"
 #import "WESaver.h"
+#import "WEStyles.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -99,6 +102,33 @@ static BOOL Rewrite(NSData *original, NSData *document, const WEBlockIndex *bloc
     printf(saved ? "\n" : ", SAVE FAILED\n");
     free(pieces);
     return saved && !wrong;
+}
+
+/// Prints the label and text of every paragraph in a list, to compare with another program.
+static BOOL PrintLists(NSString *path) {
+    WEPackageResult result;
+    RDZipArchive *archive = WEPackageCheckData([NSData dataWithContentsOfFile:path], &result);
+    if (!archive)
+        return NO;
+    NSData *document = [archive dataForEntry:[NSString stringWithUTF8String:result.mainPart]
+                                       error:NULL];
+    WEPackageResultFree(&result);
+    // shortcut: the usual part names; follow the relationships when the app needs these parts
+    WEStyles *styles = [WEStyles stylesWithData:[archive dataForEntry:@"word/styles.xml" error:NULL]
+                                          theme:[archive dataForEntry:@"word/theme/theme1.xml"
+                                                                error:NULL]];
+    WENumbering *numbering =
+        [WENumbering numberingWithData:[archive dataForEntry:@"word/numbering.xml" error:NULL]];
+    for (WEParagraph *p in WEParagraphsOfBody(document)) {
+        if (p.lock == WELockNotParagraph)
+            continue;
+        WEParagraphLook *look = [styles layoutForParagraph:p.properties listLevel:nil];
+        if (!look.numberingId)
+            continue;
+        NSString *label = [numbering nextLabelForList:look.numberingId level:look.numberingLevel];
+        printf("%s\t%s\n", [label UTF8String], [p.text UTF8String]);
+    }
+    return YES;
 }
 
 static BOOL CheckFile(NSString *path, NSString *folder) {
@@ -208,6 +238,8 @@ int main(int argc, char **argv) {
     @autoreleasepool {
         NSString *folder = nil;
         int first = 1;
+        if (argc == 3 && strcmp(argv[1], "-l") == 0)
+            return PrintLists([NSString stringWithUTF8String:argv[2]]) ? 0 : 1;
         if (argc > 2 && strcmp(argv[1], "-o") == 0) {
             folder = [NSString stringWithUTF8String:argv[2]];
             first = 3;
