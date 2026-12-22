@@ -1,0 +1,146 @@
+#import "WEDocumentStore.h"
+
+#import "WEDocument.h"
+
+@implementation WEStoredDocument
+@synthesize identifier = _identifier, title = _title, date = _date, position = _position;
+@end
+
+@implementation WEDocumentStore
+
++ (instancetype)storeAtPath:(NSString *)root {
+    WEDocumentStore *store = [[WEDocumentStore alloc] init];
+    store->_root = [root copy];
+    return store;
+}
+
+- (NSString *)indexPath {
+    return [_root stringByAppendingPathComponent:@"docs.json"];
+}
+
+- (NSString *)folderOf:(NSString *)identifier {
+    return
+        [[_root stringByAppendingPathComponent:@"Docs"] stringByAppendingPathComponent:identifier];
+}
+
+- (NSString *)pathOfDocument:(NSString *)identifier {
+    return [[self folderOf:identifier] stringByAppendingPathComponent:@"current.docx"];
+}
+
+/// identifier -> {title, date, position}
+- (NSMutableDictionary *)index {
+    NSData *data = [NSData dataWithContentsOfFile:[self indexPath]];
+    id read = data ? [NSJSONSerialization JSONObjectWithData:data
+                                                     options:NSJSONReadingMutableContainers
+                                                       error:NULL]
+                   : nil;
+    return [read isKindOfClass:[NSDictionary class]] ? read : [NSMutableDictionary dictionary];
+}
+
+- (BOOL)writeIndex:(NSDictionary *)index {
+    NSData *data = [NSJSONSerialization dataWithJSONObject:index options:0 error:NULL];
+    return [data writeToFile:[self indexPath] atomically:YES];
+}
+
+static NSInteger NewestFirst(id a, id b, void *context) {
+    return [[(WEStoredDocument *)b date] compare:[(WEStoredDocument *)a date]];
+}
+
+- (NSArray<WEStoredDocument *> *)documents {
+    NSDictionary *index = [self index];
+    NSMutableArray *found = [NSMutableArray array];
+    for (NSString *identifier in index) {
+        NSDictionary *entry = [index objectForKey:identifier];
+        WEStoredDocument *d = [[WEStoredDocument alloc] init];
+        d.identifier = identifier;
+        d.title = [entry objectForKey:@"title"];
+        d.date = [NSDate dateWithTimeIntervalSince1970:[[entry objectForKey:@"date"] doubleValue]];
+        d.position = [[entry objectForKey:@"position"] integerValue];
+        [found addObject:d];
+    }
+    [found sortUsingFunction:NewestFirst context:NULL];
+    return found;
+}
+
+- (NSString *)importFile:(NSString *)path message:(NSString **)why {
+    NSData *data = [NSData dataWithContentsOfFile:path];
+    if (!data) {
+        if (why)
+            *why = @"The file could not be read.";
+        return nil;
+    }
+    if (![WEDocument documentWithData:data message:why])
+        return nil;
+    NSString *identifier = [[NSProcessInfo processInfo] globallyUniqueString];
+    NSString *folder = [self folderOf:identifier];
+    NSMutableDictionary *index = [self index];
+    [index setObject:@{
+        @"title" : [[path lastPathComponent] stringByDeletingPathExtension],
+        @"date" : [NSNumber numberWithDouble:[[NSDate date] timeIntervalSince1970]],
+        @"position" : [NSNumber numberWithInt:0]
+    }
+              forKey:identifier];
+    BOOL stored = [[NSFileManager defaultManager] createDirectoryAtPath:folder
+                                            withIntermediateDirectories:YES
+                                                             attributes:nil
+                                                                  error:NULL] &&
+                  [data writeToFile:[folder stringByAppendingPathComponent:@"original.docx"]
+                         atomically:YES] &&
+                  [data writeToFile:[self pathOfDocument:identifier] atomically:YES] &&
+                  [self writeIndex:index];
+    if (!stored) {
+        [[NSFileManager defaultManager] removeItemAtPath:folder error:NULL];
+        if (why)
+            *why = @"The document could not be stored. The iPad may be full.";
+        return nil;
+    }
+    return identifier;
+}
+
+- (NSArray<NSString *> *)importFolder:(NSString *)folder {
+    NSFileManager *files = [NSFileManager defaultManager];
+    NSMutableArray *refused = [NSMutableArray array];
+    for (NSString *name in [files contentsOfDirectoryAtPath:folder error:NULL]) {
+        if (![[[name pathExtension] lowercaseString] isEqualToString:@"docx"])
+            continue;
+        NSString *path = [folder stringByAppendingPathComponent:name];
+        NSString *why = nil;
+        if ([self importFile:path message:&why]) {
+            [files removeItemAtPath:path error:NULL];
+        } else {
+            [files moveItemAtPath:path
+                           toPath:[path stringByAppendingString:@".refused"]
+                            error:NULL];
+            [refused addObject:[NSString stringWithFormat:@"%@: %@", name, why]];
+        }
+    }
+    return refused;
+}
+
+- (void)set:(id)value forKey:(NSString *)key ofDocument:(NSString *)identifier {
+    NSMutableDictionary *index = [self index];
+    NSMutableDictionary *entry =
+        [NSMutableDictionary dictionaryWithDictionary:[index objectForKey:identifier]];
+    if (![index objectForKey:identifier])
+        return;
+    [entry setObject:value forKey:key];
+    [index setObject:entry forKey:identifier];
+    [self writeIndex:index];
+}
+
+- (void)renameDocument:(NSString *)identifier to:(NSString *)title {
+    [self set:title forKey:@"title" ofDocument:identifier];
+}
+
+- (void)setPosition:(NSInteger)position ofDocument:(NSString *)identifier {
+    [self set:[NSNumber numberWithInteger:position] forKey:@"position" ofDocument:identifier];
+}
+
+- (void)removeDocument:(NSString *)identifier {
+    NSMutableDictionary *index = [self index];
+    [index removeObjectForKey:identifier];
+    if ([self writeIndex:index])
+        [[NSFileManager defaultManager] removeItemAtPath:[self folderOf:identifier] error:NULL];
+}
+
+@end
