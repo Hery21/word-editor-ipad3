@@ -14,6 +14,7 @@ NS_ASSUME_NONNULL_BEGIN
     NSMutableArray *_redoSteps;
     BOOL _applying;
     BOOL _newestIsClosed;
+    BOOL _endedWithSpace;
 }
 
 /// Call for each change, with the text that went out (attributes included) and the text that came
