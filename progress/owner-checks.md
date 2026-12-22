@@ -16,6 +16,15 @@ Plug in the iPad, and run Carbon again if it was rebooted.
   - A document with a table looks readable
   - "Open in Word Editor" from Mail or Files
 
+- [ ] **Editing (Phase 4).** Tap **Edit** on your document. The original you imported is always kept.
+  - Type a few sentences, with typos for autocorrect to fix, and use another keyboard or dictation if you do
+  - Return, backspace at the start of a line, select and delete
+  - **Undo** and **Redo**
+  - Copy and paste inside the document, and from another app
+  - Tap **Done**, close the app completely, reopen: your changes are there
+  - The share button: **Older versions** brings back the earlier text; **Send to PC**, then `./pull-docs.sh`
+  - Search while editing: **Replace** and **All**
+
 ## Real Word (Phases 1 and 2)
 
 The files are on the Linux PC in `samples/check-in-word/` (private, not in git). Each should open with no repair message. There is the same set for `broken-buddha-2`.

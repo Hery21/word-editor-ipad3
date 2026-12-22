@@ -4,19 +4,19 @@ Details: `PLAN.md`, section 8, Phase 4. Overview: [PROGRESS.md](../PROGRESS.md).
 
 ## Where it stands
 
-Not started. Needs Phase 3. The undo log and text view already exist from Phase 0.
+Built and installed (branch `wip/phase-4`). The self test on the iPad passes; **the owner has not used it by hand yet**.
 
 ## Tasks
 
-- [ ] **4.1** Edit and Done, typing
-- [ ] **4.2** Enter and Backspace
-- [ ] **4.3** Locked areas
-- [ ] **4.4** Undo and redo
-- [ ] **4.5** Copy and paste
-- [ ] **4.6** Autosave
-- [ ] **4.7** Versions screen
-- [ ] **4.8** Getting files out
-- [ ] **4.9** Spelling, find and replace
+- [~] **4.1** Edit and Done, typing. *Missing: tried by the owner*
+- [~] **4.2** Enter and Backspace. *Missing: tried by the owner*
+- [~] **4.3** Locked areas. *Missing: tried by the owner*
+- [~] **4.4** Undo and redo. *Missing: tried by the owner*
+- [~] **4.5** Copy and paste. *Missing: tried by the owner*
+- [~] **4.6** Autosave. *Missing: tried by the owner*
+- [~] **4.7** Versions screen. *Missing: tried by the owner*
+- [~] **4.8** Getting files out. *Missing: tried by the owner*
+- [~] **4.9** Spelling, find and replace. *Missing: tried by the owner*
 
 ## Done when
 
@@ -28,4 +28,11 @@ Not started. Needs Phase 3. The undo log and text view already exist from Phase 
 
 Newest first.
 
-Nothing yet.
+- **Dec 23 2026:** 4.1 to 4.9 built. `WEEditor` and `WETextMap` (Core, tested): the paragraphs are the truth and the screen mirrors them (D20). Self test on the iPad 3 with the 1,485-block document: 33 of 33 steps pass, typing 16 to 40 ms, Return and joining about 270 ms (then changed to skip needless list recounting), undoing or redoing 29 steps 8 s, saving 2.3 s. The saved copy opens in LibreOffice and passes `wecheck`; it differs from the original only by the test's typing and the list numbers that moved.
+
+## Differences from the plan, and known limits
+
+- Locked blocks cannot be deleted at all (the plan allows it after a confirmation).
+- "Replace All" is one undo step for each replacement.
+- Text copied in the app keeps its formatting; markers and section breaks stay behind.
+- A text box or a field shows as a picture of its words, so searching does not find them.

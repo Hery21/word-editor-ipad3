@@ -6,7 +6,7 @@ Our own `.docx` editor for the user's **iPad 3 (iOS 9.3.6, armv7, 1 GB, jailbrok
 
 1. This file.
 2. `PROGRESS.md`: **where we are**. Then only the current phase's file in `progress/`.
-3. `PLAN.md`: what we build and why. Section 4 = decisions (D1-D19), 6 = architecture, 8 = phases and tasks.
+3. `PLAN.md`: what we build and why. Section 4 = decisions (D1-D20), 6 = architecture, 8 = phases and tasks.
 4. `../IPAD3-BUILD-CONTEXT.md`: before building or installing anything (only on the owner's PC).
 5. Only if needed: `ANALYSIS.md` (what Word 2.0.2 and 2.89 contain), `docs/word-reference.md` (the detailed readings: commands per phase, toolbar sizes, class names), `CONTEXT.md` (older notes on WordCraft, partly outdated).
 
@@ -15,6 +15,7 @@ Our own `.docx` editor for the user's **iPad 3 (iOS 9.3.6, armv7, 1 GB, jailbrok
 `export THEOS=~/theos` first.
 
 - `make check`: format, Core tests on the PC, iPad build. `make test-core`, `make format`.
+- `./pull-docs.sh`: fetch what "Send to PC" left (into `samples/from-ipad/`).
 - `./push-doc.sh file.docx`: send a document to the app over USB.
 - `./deploy.sh`: build and install over USB. `DEVICE_TESTS=1 ./deploy.sh` installs a build that runs the Core tests on the iPad.
 - `make wecheck`, then `tests/build/wecheck -o samples/check-in-word file.docx`: save real documents every way and report what differs.

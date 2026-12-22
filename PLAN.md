@@ -128,6 +128,7 @@ Change one only with a new entry that says why.
 | D17 | A saved zip keeps every entry in order; unchanged ones are copied as they are. The changed part is deflated and re-dated, and keeps its extra field | Smallest change to the file. An old timestamp in the extra field does no harm, and Word writes none |
 | D18 | **Plan A**: one `UITextView` holds the whole document, laid out lazily (non-contiguous) | Measured on the iPad 3 with 1,484 paragraphs: first text 0.6 s, typical key 14 to 20 ms, slowest 1 in 20 up to 58 ms (target 50), undo passes, scrolling smooth. Full layout froze 1.9 s. Chosen by the owner without typing by hand; memory not measured |
 | D19 | After the first screens show, the rest of the text is laid out in small slices while the finger is off the screen | With lazy layout alone, jumps to headings and matches landed on guessed positions, and scrolling had to lay text out as it went |
+| D20 | While editing, the paragraphs are the truth and the screen mirrors them; undo works on paragraphs. Replaces D10's text-storage undo and D15 | The saver needs paragraphs anyway, undo then brings back original bytes, and it can all be tested on the PC |
 
 ---
 
