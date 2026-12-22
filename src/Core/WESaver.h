@@ -28,4 +28,7 @@ enum { WEVersionsKept = 5 };
 BOOL WESaveDocument(NSData *original, const WEBodyPiece *pieces, size_t count, NSString *path,
                     NSString *_Nullable versions, NSDate *date, NSError **error);
 
+/// Tests only: called with the written file before it is read back, to damage it.
+extern void (*_Nullable WESaveTestAfterWrite)(NSString *temporary);
+
 NS_ASSUME_NONNULL_END

@@ -118,7 +118,8 @@ RDTest(beingKilledWhileWritingKeepsTheOldFile) {
 
 static void SpoilOneByte(NSString *temporary) {
     NSMutableData *data = [NSMutableData dataWithContentsOfFile:temporary];
-    ((uint8_t *)data.mutableBytes)[40] ^= 0xFF; // inside the first entry's content
+    ((uint8_t *)data.mutableBytes)[60] ^=
+        0xFF; // inside the first entry's content, past its 49-byte header
     [data writeToFile:temporary atomically:NO];
 }
 

@@ -11,6 +11,8 @@
 
 NSString *const WESaveErrorDomain = @"WESaveErrorDomain";
 
+void (*WESaveTestAfterWrite)(NSString *temporary) = NULL;
+
 static BOOL Fail(WESaveError code, NSString *message, NSError **error) {
     if (error)
         *error = [NSError errorWithDomain:WESaveErrorDomain
@@ -135,7 +137,10 @@ BOOL WESaveDocument(NSData *original, const WEBodyPiece *pieces, size_t count, N
         return NO;
     NSString *temporary = [path stringByAppendingString:@".saving"];
     BOOL saved = NO;
-    if (!WriteDurably(zip, temporary))
+    BOOL written = WriteDurably(zip, temporary);
+    if (written && WESaveTestAfterWrite)
+        WESaveTestAfterWrite(temporary);
+    if (!written)
         Fail(WESaveErrorIO, @"Could not write the document", error);
     else if (!ReadsBack(temporary, mainName, mainData))
         Fail(WESaveErrorVerify, @"The written document did not read back correctly", error);
