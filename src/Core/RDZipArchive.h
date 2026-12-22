@@ -15,6 +15,15 @@ typedef NS_ENUM(NSInteger, RDZipError) {
     RDZipErrorIO,
 };
 
+/// What a raw copy of an entry needs to write it into another archive unchanged.
+typedef struct {
+    uint16_t flags;
+    uint16_t method;           ///< 0 stored, 8 deflated
+    uint16_t modTime, modDate; ///< MS-DOS time and date, as in the archive
+    uint32_t crc;
+    uint32_t compressedSize, uncompressedSize;
+} RDZipEntryInfo;
+
 /// A read-only zip archive, enough for EPUB: stored and deflated entries, no encryption, no ZIP64.
 /// Archives come from outside the app, so every offset and size is checked.
 @interface RDZipArchive : NSObject {
@@ -36,6 +45,14 @@ typedef NS_ENUM(NSInteger, RDZipError) {
 
 /// The entry's bytes, with size and checksum verified.
 - (nullable NSData *)dataForEntry:(NSString *)name error:(NSError **)error;
+
+/// The entry's bytes exactly as stored, still compressed if deflated, and what is needed to copy
+/// them into another archive (WordEditor, task 1.2). The name, encryption, method, sizes and
+/// offsets are checked as for dataForEntry:error:, but nothing is inflated and the checksum is not
+/// verified: the saver verifies the archive it writes.
+- (nullable NSData *)rawDataForEntry:(NSString *)name
+                                info:(nullable RDZipEntryInfo *)info
+                               error:(NSError **)error;
 
 /// Extracts every entry under `directory`, creating it if needed. All names are validated first, so
 /// a name that is absolute or climbs out with `..` fails with RDZipErrorUnsafePath before anything
