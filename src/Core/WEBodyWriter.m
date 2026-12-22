@@ -28,6 +28,17 @@ static WEBodyWriteStatus CheckPieces(const WEBlockIndex *index, const WEBodyPiec
     return WEBodyWriteOK;
 }
 
+/// How many section settings the bytes hold: one inside a paragraph ends a section there.
+static size_t Sections(const uint8_t *bytes, size_t length) {
+    static const char tag[] = "<w:sectPr";
+    size_t n = sizeof tag - 1, count = 0;
+    for (size_t i = 0; i + n < length; i++)
+        if (bytes[i] == '<' && memcmp(bytes + i, tag, n) == 0 &&
+            (bytes[i + n] == '>' || bytes[i + n] == '/' || bytes[i + n] <= ' '))
+            count++;
+    return count;
+}
+
 static size_t Put(uint8_t *out, size_t at, const uint8_t *bytes, size_t length) {
     if (length)
         memcpy(out + at, bytes, length);
@@ -100,7 +111,11 @@ WEBodyWriteStatus WEBodyWrite(const uint8_t *original, size_t length, const WEBl
     size_t tail = n ? blocks[n - 1].end : index->bodyContentEnd;
     at = Put(bytes, at, original + tail, length - tail);
 
-    status = Verify(bytes, at, original, index, pieces, count);
+    // Removing or emptying a paragraph that ends a section would merge the sections' page settings.
+    if (Sections(bytes, at) < Sections(original, length))
+        status = WEBodyWriteSectionLost;
+    else
+        status = Verify(bytes, at, original, index, pieces, count);
     if (status) {
         free(bytes);
         return status;
