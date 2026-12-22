@@ -16,7 +16,7 @@
 | 0. Setup and speed test | Done: plan A | 5 of 5 | [phase-0](progress/phase-0.md) |
 | 1. Safe file core | Built; waiting for the real Word check | 8 of 8 | [phase-1](progress/phase-1.md) |
 | 2. Document model | Built; waiting for the real Word check | 8 of 8 | [phase-2](progress/phase-2.md) |
-| 3. Viewer app | Not started | 0 of 8 | [phase-3](progress/phase-3.md) |
+| 3. Viewer app | Installed, not yet seen | 0 of 8 | [phase-3](progress/phase-3.md) |
 | 4. Text editing | Not started | 0 of 9 | [phase-4](progress/phase-4.md) |
 | 5. Formatting | Not started | 0 of 9 | [phase-5](progress/phase-5.md) |
 | 6. Hardening, **version 1.0** | Not started | 0 of 7 | [phase-6](progress/phase-6.md) |

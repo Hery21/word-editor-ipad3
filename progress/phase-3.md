@@ -4,18 +4,18 @@ Details: `PLAN.md`, section 8, Phase 3. Overview: [PROGRESS.md](../PROGRESS.md).
 
 ## Where it stands
 
-Not started. Needs Phase 2 and the A, B or C choice from Phase 0. The speed test screen is deleted here.
+A first version of the reader is installed on the iPad (branch `wip/phase-3`). **Nothing of it has been seen yet.** The logic behind it is tested on the PC; the screens are only known to compile.
 
 ## Tasks
 
-- [ ] **3.1** Documents screen
-- [ ] **3.2** Getting files in
-- [ ] **3.3** `WETextBuilder`
-- [ ] **3.4** Free fonts
-- [ ] **3.5** Pictures
-- [ ] **3.6** Locked blocks and read-only tables
-- [ ] **3.7** Headings, find, last position
-- [ ] **3.8** Messages for refused files
+- [~] **3.1** Documents screen. *Missing: seen on the iPad*
+- [~] **3.2** Getting files in. *Missing: seen on the iPad*
+- [~] **3.3** `WETextBuilder`. *Missing: seen on the iPad*
+- [~] **3.4** Free fonts. *Missing: seen on the iPad*
+- [~] **3.5** Pictures. *Missing: seen on the iPad*
+- [~] **3.6** Locked blocks and read-only tables. *Missing: seen on the iPad*
+- [~] **3.7** Headings, find, last position. *Missing: seen on the iPad*
+- [~] **3.8** Messages for refused files. *Missing: seen on the iPad*
 
 ## Done when
 
@@ -27,4 +27,12 @@ Not started. Needs Phase 2 and the A, B or C choice from Phase 0. The speed test
 
 Newest first.
 
-Nothing yet.
+- **Dec 22 2026:** first reader: `WEDocument` and `WEDocumentStore` (Core, tested), `WETextBuilder`, documents list, reader with headings, find and last position, Carlito and Caladea, "Open in", `push-doc.sh`. The Phase 0 speed test screen is gone.
+
+## Differences from the plan, and known limits
+
+- The documents screen is a list, not a grid.
+- A table is drawn one row at a time as a picture, with equal columns; its text cannot be found or selected.
+- Text boxes show their words in line; drawn shapes show as a small square.
+- Pictures and tables are sized when the document opens and keep that size after rotating.
+- Headers, footers and footnote text are not shown.
