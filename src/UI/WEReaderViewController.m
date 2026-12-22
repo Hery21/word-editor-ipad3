@@ -3,6 +3,7 @@
 #import "WEEditSession.h"
 #import "WEFindBar.h"
 #import "WEScrollMeter.h"
+#import "WESelfTest.h"
 #import "WEVersionsViewController.h"
 #import <QuartzCore/QuartzCore.h>
 
@@ -367,7 +368,8 @@ static const NSUInteger kFirstBlocks = 80;
                                                    (unsigned long)length,
                                                    CACurrentMediaTime() - _layStarted,
                                                    _worstSlice * 1000]];
-            [_meter runBenchmarkIfAsked];
+            if (![_meter runBenchmarkIfAsked] && !_readOnly && [_session runSelfTestIfAsked])
+                [self edit];
         }
         return;
     }

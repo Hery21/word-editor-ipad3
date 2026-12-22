@@ -42,6 +42,15 @@ NS_ASSUME_NONNULL_BEGIN
 /// Saves what has not been saved, now.
 - (void)saveNow;
 
+/// For the self test: nothing is written while YES.
+@property (nonatomic) BOOL holdSaving;
+/// What disagrees between the screen and the paragraphs, or nil.
+- (nullable NSString *)mismatch;
+/// A block whose paragraph can be edited and has at least `length` characters, from `block` on.
+- (NSUInteger)editableBlockFrom:(NSUInteger)block length:(NSUInteger)length list:(BOOL)list;
+/// Saves a copy to `path` and returns why it failed, or nil.
+- (nullable NSString *)saveCopyTo:(NSString *)path;
+
 @end
 
 NS_ASSUME_NONNULL_END

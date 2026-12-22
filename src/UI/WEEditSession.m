@@ -343,12 +343,55 @@ static NSInteger sCopiedAt;
     }
 }
 
+#pragma mark - For the self test
+
+- (NSString *)mismatch {
+    NSString *screen = _view.textStorage.string;
+    if (![screen isEqualToString:_mirror])
+        return @"the mirror differs from the screen";
+    if (_map.length != screen.length)
+        return [NSString stringWithFormat:@"the map says %lu characters, the screen has %lu",
+                                          (unsigned long)_map.length, (unsigned long)screen.length];
+    if (_map.count != _editor.paragraphs.count)
+        return @"the map and the paragraphs differ in number";
+    for (NSUInteger i = 0; i < _map.count; i++) {
+        WEParagraph *p = _editor.paragraphs[i];
+        if (p.lock == WELockNotParagraph)
+            continue;
+        NSUInteger start = [_map indexAt:WEAt(i, 0)];
+        NSRange covered = [_map rangeOfBlock:i];
+        if (start + p.text.length + 1 != NSMaxRange(covered))
+            return [NSString stringWithFormat:@"block %lu has the wrong length", (unsigned long)i];
+        NSString *shown = [screen substringWithRange:NSMakeRange(start, p.text.length)];
+        if ([shown caseInsensitiveCompare:p.text] != NSOrderedSame)
+            return [NSString stringWithFormat:@"block %lu shows other words", (unsigned long)i];
+    }
+    return nil;
+}
+
+- (NSUInteger)editableBlockFrom:(NSUInteger)block length:(NSUInteger)length list:(BOOL)list {
+    for (NSUInteger i = block; i < _editor.paragraphs.count; i++) {
+        WEParagraph *p = _editor.paragraphs[i];
+        BOOL inList = [_map indexAt:WEAt(i, 0)] > [_map rangeOfBlock:i].location;
+        if (!p.lock && p.text.length >= length && ![p endsSection] && inList == list)
+            return i;
+    }
+    return NSNotFound;
+}
+
+- (NSString *)saveCopyTo:(NSString *)path {
+    NSError *error = nil;
+    if (WESaveParagraphs(_data, _editor.paragraphs, path, nil, [NSDate date], &error))
+        return nil;
+    return error.localizedDescription ?: @"unknown";
+}
+
 #pragma mark - Saving
 
 - (void)saveNow {
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(saveNow) object:nil];
     NSUInteger changes = _editor.changes;
-    if (changes == _saved)
+    if (changes == _saved || self.holdSaving)
         return;
     _lastSave = CACurrentMediaTime();
     NSArray *paragraphs = [_editor.paragraphs copy]; // never changed in place, so safe to share
