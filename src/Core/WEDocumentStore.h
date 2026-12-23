@@ -29,6 +29,16 @@ NS_ASSUME_NONNULL_BEGIN
 /// Imports every .docx in `folder`. One that imports is removed from it; one that is refused is
 /// renamed to "….refused" so it is reported once. Returns a line for each refused file.
 - (NSArray<NSString *> *)importFolder:(NSString *)folder;
+/// Stores a .docx converted from an .odt or .rtf, with the file it came from kept unchanged as
+/// source.odt or source.rtf (D30). Nil when it cannot be stored; nothing is kept then.
+- (nullable NSString *)addConverted:(NSData *)docx
+                              title:(NSString *)title
+                             source:(NSData *)source
+                          extension:(NSString *)extension;
+/// The file a converted document came from (D30), or nil.
+- (nullable NSString *)sourceOfDocument:(NSString *)identifier;
+/// The .odt and .rtf files waiting in `folder`, by name. They are converted in the background.
+- (NSArray<NSString *> *)convertiblesInFolder:(NSString *)folder;
 - (NSString *)pathOfDocument:(NSString *)identifier;
 - (void)renameDocument:(NSString *)identifier to:(NSString *)title;
 - (void)setPosition:(NSInteger)position ofDocument:(NSString *)identifier;

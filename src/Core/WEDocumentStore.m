@@ -1,5 +1,6 @@
 #import "WEDocumentStore.h"
 
+#import "WEConvert.h"
 #import "WEDocument.h"
 
 @implementation WEStoredDocument
@@ -101,6 +102,46 @@ static NSInteger NewestFirst(id a, id b, void *context) {
         return nil;
     }
     return identifier;
+}
+
+- (NSString *)addConverted:(NSData *)docx
+                     title:(NSString *)title
+                    source:(NSData *)source
+                 extension:(NSString *)extension {
+    NSString *kind = extension.lowercaseString;
+    if (![kind isEqualToString:@"odt"] && ![kind isEqualToString:@"rtf"])
+        return nil;
+    NSString *identifier = [self addDocument:docx title:title];
+    if (!identifier)
+        return nil;
+    NSString *path = [[self folderOf:identifier]
+        stringByAppendingPathComponent:[@"source." stringByAppendingString:kind]];
+    if (![source writeToFile:path atomically:YES]) {
+        [self removeDocument:identifier];
+        return nil;
+    }
+    return identifier;
+}
+
+- (NSString *)sourceOfDocument:(NSString *)identifier {
+    NSString *const kinds[] = {@"odt", @"rtf"};
+    for (int i = 0; i < 2; i++) {
+        NSString *path = [[self folderOf:identifier]
+            stringByAppendingPathComponent:[@"source." stringByAppendingString:kinds[i]]];
+        if ([[NSFileManager defaultManager] fileExistsAtPath:path])
+            return path;
+    }
+    return nil;
+}
+
+- (NSArray<NSString *> *)convertiblesInFolder:(NSString *)folder {
+    NSArray *names = [[[NSFileManager defaultManager] contentsOfDirectoryAtPath:folder error:NULL]
+        sortedArrayUsingSelector:@selector(compare:)];
+    NSMutableArray *found = [NSMutableArray array];
+    for (NSString *name in names)
+        if (WEIsConvertible(name))
+            [found addObject:[folder stringByAppendingPathComponent:name]];
+    return found;
 }
 
 - (NSArray<NSString *> *)importFolder:(NSString *)folder {
