@@ -129,3 +129,14 @@ Only on the iPad (owner, in docs/device-checklist.md): larger and smaller text, 
 - [ ] `grep -n "release\]\|autorelease\]\|dealloc" src/Core/WEListLabels.m` finds nothing
 - [ ] `make check` passes (covers plans 08 and 09 together)
 - [ ] `tests/Makefile`: the host Core tests pick up `tests/core/WEListLabelsTests.m` and `src/Core/WEListLabels.m` (the app Makefile uses wildcards; check the test one does too)
+## Plan 10: Phase 6 (6.2 memory log, 6.7 handoff draft). Written Dec 23 2026 on Windows, not built
+
+Automated, on Linux:
+- [ ] `make check` passes. New: `src/UI/WEMemoryLog.{h,m}` (picked up by the Makefile wildcard); changed: `src/UI/WEAppDelegate.m`
+- [ ] `WEMemoryLog.m` compiles for armv7 with the iOS 9.3 SDK: `MACH_TASK_BASIC_INFO` and `resident_size_max` exist there. If not, use `TASK_BASIC_INFO` and drop the peak
+
+Read through:
+- [ ] ARC only, no release calls; the log starts only in the normal build, not with `DEVICE_TESTS=1`
+- [ ] `docs/handoff.md`: every command, path and file name it gives exists in the repo (`deploy.sh`, `push-doc.sh`, `pull-docs.sh`, `tools/mutate.py`, `tests/build/wecheck`, the files in `/var/mobile/Media/WordEditor/`). Fix the handoff, not the code, where they differ
+
+On the iPad (owner): the one-hour session in `docs/device-checklist.md`; then compare `memory.txt` with the 200 MB target and record it in `progress/phase-6.md`.

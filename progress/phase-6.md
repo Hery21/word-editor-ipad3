@@ -9,12 +9,12 @@ Details: `PLAN.md`, section 8, Phase 6. Overview: [PROGRESS.md](../PROGRESS.md).
 ## Tasks
 
 - [x] **6.1** Core tests on the iPad (Dec 22 2026: 168 tests, 0 failed)
-- [ ] **6.2** One-hour memory test
+- [~] **6.2** One-hour memory test. *The app logs its memory (memory.txt); the hour itself waits for the owner*
 - [~] **6.3** Documents from other programs. *LibreOffice-made files done; files from real Word and Google Docs still wanted*
 - [~] **6.4** Speed work where needed. *List labels kept per paragraph; not yet built on Linux or timed on the iPad*
 - [~] **6.5** Accessibility and orientations. *Spoken names for the symbol buttons; bars and lists follow the iPad text size (the document keeps its own); none of it yet tried on the iPad; rotation not yet tried*
 - [~] **6.6** Device checklist. *Written (docs/device-checklist.md); walking it together waits for the owner*
-- [~] **6.7** User guide, handoff, `v1.0` tag. *Guide written (docs/user-guide.md); handoff and tag wait for version 1.0*
+- [~] **6.7** User guide, handoff, `v1.0` tag. *Guide written (docs/user-guide.md); handoff drafted (docs/handoff.md); the tag waits for version 1.0*
 
 ## Done when
 
@@ -23,6 +23,8 @@ Details: `PLAN.md`, section 8, Phase 6. Overview: [PROGRESS.md](../PROGRESS.md).
 ## Log
 
 Newest first.
+
+- **Dec 23 2026:** 6.2 in part: `WEMemoryLog` writes memory in use and its peak every 30 seconds, on memory warnings and on going to the background, to `/var/mobile/Media/WordEditor/memory.txt` and the log (`WE mem`). It runs whenever the app is in front, not only with a document open. 6.7 in part: `docs/handoff.md` drafted. Written on Windows; **not yet built or checked on Linux**.
 
 - **Dec 23 2026:** Fix to 6.4: `WEListLabels.m` called release and `[super dealloc]`, which the app build (`-fobjc-arc`) refuses. Taken out. Still **not built on Linux**.
 

@@ -74,7 +74,7 @@ Where a line was already seen, the date says so. Seen once is enough unless the 
 ## A week of use (Phase 6 "done when")
 
 - [ ] A week of normal use without a lost or damaged document. Note the start date here: ____
-- [ ] One-hour session while the memory is recorded (task 6.2)
+- [ ] One-hour session while the memory is recorded (task 6.2): open a long document, edit for an hour (typing, formatting, find, undo), then fetch `/var/mobile/Media/WordEditor/memory.txt`. Note the start and end times here: ____. Target (PLAN.md Phase 0): under 200 MB, and no steady climb
 
 ## Real Word
 
