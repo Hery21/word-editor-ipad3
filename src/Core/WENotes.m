@@ -116,23 +116,7 @@ static NSData *Spliced(NSData *data, NSRange range, NSData *bytes) {
     WENote *note = [self noteWithIdentifier:identifier];
     if (!note || ![note isNormal] || note.content.location == NSNotFound || !paragraphs.count)
         return nil;
-    if (paragraphs.count == note.blockRanges.count) {
-        // Block by block, so what lies between them stays; unchanged blocks keep their bytes.
-        NSMutableData *out = [NSMutableData data];
-        NSUInteger at = 0;
-        for (NSUInteger i = 0; i < paragraphs.count; i++) {
-            NSRange block = [[note.blockRanges objectAtIndex:i] rangeValue];
-            [out appendData:[_data subdataWithRange:NSMakeRange(at, block.location - at)]];
-            [out appendData:BytesOf([paragraphs objectAtIndex:i])];
-            at = NSMaxRange(block);
-        }
-        [out appendData:[_data subdataWithRange:NSMakeRange(at, _data.length - at)]];
-        return [out isEqualToData:_data] ? _data : out;
-    }
-    NSMutableData *blocks = [NSMutableData data];
-    for (WEParagraph *p in paragraphs)
-        [blocks appendData:BytesOf(p)];
-    return Spliced(_data, note.content, blocks);
+        return WEBlocksReplaced(_data, note.blockRanges, note.content, paragraphs);
 }
 
 - (NSData *)dataWithNewNote:(NSString **)identifier {
@@ -191,4 +175,28 @@ BOOL WENoteReference(NSData *atom, WENoteKind *kind, NSString **identifier) {
 NSData *WENoteReferenceAtom(WENoteKind kind, NSString *identifier) {
     return Data([NSString
         stringWithFormat:@"<w:%@Reference w:id=\"%@\"/>", Single(kind), identifier]);
+}
+NSUInteger WEEndTagStart(NSData *data, NSRange range) {
+    return EndTagStart(data, range);
+}
+
+NSData *WEBlocksReplaced(NSData *data, NSArray<NSValue *> *blockRanges, NSRange content,
+                         NSArray<WEParagraph *> *paragraphs) {
+    if (paragraphs.count == blockRanges.count) {
+        // Block by block, so what lies between them stays; unchanged blocks keep their bytes.
+        NSMutableData *out = [NSMutableData data];
+        NSUInteger at = 0;
+        for (NSUInteger i = 0; i < paragraphs.count; i++) {
+            NSRange block = [[blockRanges objectAtIndex:i] rangeValue];
+            [out appendData:[data subdataWithRange:NSMakeRange(at, block.location - at)]];
+            [out appendData:BytesOf([paragraphs objectAtIndex:i])];
+            at = NSMaxRange(block);
+        }
+        [out appendData:[data subdataWithRange:NSMakeRange(at, data.length - at)]];
+        return [out isEqualToData:data] ? data : out;
+    }
+    NSMutableData *blocks = [NSMutableData data];
+    for (WEParagraph *p in paragraphs)
+        [blocks appendData:BytesOf(p)];
+    return Spliced(data, content, blocks);
 }

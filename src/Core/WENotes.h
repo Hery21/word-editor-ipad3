@@ -62,4 +62,13 @@ BOOL WENoteReference(NSData *atom, WENoteKind *_Nullable kind,
 /// The bytes of a reference to a note, to go inside a run as an atom.
 NSData *WENoteReferenceAtom(WENoteKind kind, NSString *identifier);
 
+/// For WENotes and WEHeaderFooter: where the end tag of the element at `range` starts, or
+/// NSNotFound when it is written <x/>.
+NSUInteger WEEndTagStart(NSData *data, NSRange range);
+/// `data` with new paragraphs for the blocks at `blockRanges`, which together span `content`.
+/// With as many paragraphs as blocks, each block is replaced where it stands, so what lies between
+/// them stays, and the same bytes come back when nothing changed; otherwise `content` is replaced.
+NSData *WEBlocksReplaced(NSData *data, NSArray<NSValue *> *blockRanges, NSRange content,
+                         NSArray<WEParagraph *> *paragraphs);
+
 NS_ASSUME_NONNULL_END

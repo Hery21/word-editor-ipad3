@@ -62,6 +62,8 @@ NSDictionary *_byType;
 - (nullable NSString *)addressOfLink:(NSData *)link;
 /// The part a relationship of this type points to, such as "footnotes"; nil when there is none.
 - (nullable NSString *)partOfType:(NSString *)type;
+/// The part a relationship of the main part points to, such as a header's; nil when none.
+- (nullable NSString *)partOfRelationship:(NSString *)relationshipId;
 /// A part's bytes, with any changes given to useParts: in place.
 - (nullable NSData *)dataOfPart:(NSString *)name;
 

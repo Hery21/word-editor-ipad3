@@ -251,6 +251,10 @@ _byType = [byType copy];
     return [self entry:[_targets objectForKey:relationshipId]];
 }
 
+- (NSString *)partOfRelationship:(NSString *)relationshipId {
+    return [_targets objectForKey:relationshipId];
+}
+
 - (NSString *)partOfType:(NSString *)type {
     return [_byType objectForKey:type];
 }
