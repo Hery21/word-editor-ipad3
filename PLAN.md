@@ -137,6 +137,7 @@ Change one only with a new entry that says why.
 | D26 | Comments: shown in a side panel; add, reply, edit and delete your own. The author name is set once in the app | Comment ranges are already kept as markers (section 6.3) |
 | D27 | Tracked changes: shown in colour, accepted or rejected one at a time or all. The owner's own edits are not tracked | Accepting and rejecting is the most dangerous change to a file in Phase 9; tracking our own edits would be more again |
 | D28 | `.odt` and `.rtf` are converted to a `.docx` copy when imported (text, styles, lists, pictures); the original is not kept. Changes D12 for these two | The owner asked for it. Read aloud was dropped (Dec 23 2026) |
+| D29 | Replies to comments are separate comments on the same text, as Word 2010 and LibreOffice write them; no `commentsExtended.xml`. A comment added or deleted in the app is saved only while the text still marks it | Chosen by the owner (Dec 23 2026): simple and safe; Word shows replies as separate comments, not a thread. Saving by the marks means Undo and Redo never leave a mark without its comment |
 
 ---
 

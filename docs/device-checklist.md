@@ -98,6 +98,15 @@ Where a line was already seen, the date says so. Seen once is enough unless the 
 - [ ] A document with no headers: the list says so
 - [ ] Send to PC: LibreOffice shows the new header; the owner opens it in real Word, no repair message
 
+## Comments (Phase 9, branch wip/phase-9 only)
+
+- [ ] A document with comments: **Comments** lists them with author and date; tapping one goes to its text
+- [ ] Editing: select words, **Comments** on the formatting bar, **+**: asked for your name once; type, Done; the comment is listed
+- [ ] Tap it: **Reply** adds a second comment on the same words; **Change** and **Delete** only on your own
+- [ ] Delete one, then Undo: it is back in the list; Redo: gone again
+- [ ] Add one, then Undo, close and reopen: it is not there (nothing left half-written)
+- [ ] Send to PC: LibreOffice shows the comments on the right words; the owner opens it in real Word, no repair message
+
 ## A week of use (Phase 6 "done when")
 
 - [ ] A week of normal use without a lost or damaged document. Note the start date here: ____

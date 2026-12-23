@@ -13,7 +13,7 @@ In this order, smallest and safest first. Each one's code is asked for when it s
 - [~] **9.1** Dark theme, screens and document (D23). *Written on Windows; not built on Linux, not seen on the iPad*
 - [~] **9.2** Footnotes and endnotes: read and edit in a panel, insert (D24). *Core and pop-up written; not built on Linux, not seen on the iPad, not opened in real Word*
 - [~] **9.3** Headers and footers: edit the text of every variant (D25). *Core (3 tests) and list written; not built on Linux, not seen on the iPad, not opened in real Word*
-- [~] **9.4** Comments: side panel; add, reply, edit, delete own; author name (D26). *Core written (6 tests); replies and the panel wait for the owner's answer and for the Linux build*
+- [~] **9.4** Comments: add, reply, edit, delete own; author name (D26, D29). *Core (8 tests) and list written; not built on Linux, not seen on the iPad, not opened in real Word*
 - [ ] **9.5** Tracked changes: show, accept, reject, one or all (D27)
 - [ ] **9.6** `.odt` and `.rtf` converted to `.docx` on import (D28)
 
@@ -28,6 +28,8 @@ None yet.
 ## Log
 
 Newest first.
+
+- **Dec 23 2026:** 9.4 list and replies. Replies are separate comments on the same text (D29, owner). **Comments** on the reading bar lists them; tapping one goes to its text. **Comments** on the formatting bar adds one on the selected text (+), and tapping one offers Reply, and Change or Delete for your own; your name and initials are asked once. Comments are in a pop-up list like the headers, not a side panel: the screen has no room for a panel beside the text on this iPad without a new layout. Marking and deleting are Undo steps; a save leaves out comments added or deleted here that the text no longer marks. Written on Windows; **not yet built or checked on Linux**.
 
 - **Dec 23 2026:** 9.4 Core only, kept small on purpose while plans 08 to 14 wait for Linux: `WEComments` reads comments.xml (author, initials, date, paragraphs) and writes it back with one comment changed, added (numbered one past the highest, dated in UTC) or removed; `WEEditor+Comments` marks text as commented (start and end markers, and Word's reference inside a run) and takes a comment's marks out again, each one Undo step; `WEParts` adds an empty comments part. Replies not yet: how to write them is an open question. Written on Windows; **not yet built or checked on Linux**.
 

@@ -204,3 +204,15 @@ Read through:
 - [ ] `addCommentsPart` adds no second relationship when the document already has comments
 
 Real Word, later with the panel: a comment added here opens with no repair message. Word normally also writes `commentsExtended.xml` and `commentsIds.xml`; we do not, which older Word and LibreOffice accept.
+## Plan 16: Phase 9.4 replies and the comments list (D26, D29). Branch wip/phase-9. Written Dec 23 2026 on Windows, not built
+
+Automated, on Linux:
+- [ ] `make check` passes after each of the two commits. New: `tests/core/WECommentRepliesTests.m` (2 tests), `src/UI/WECommentsViewController.{h,m}`. Changed: `WEComments.{h,m}`, `WEEditor+Comments.{h,m}`, `WEParts.{h,m}`, `WEEditSession.{h,m}`, `WEReaderViewController.m`, `WEFormatting.m`, `WENoteViewController.m`. The 6 `comments...` tests of plan 15 must still pass
+
+Read through, most important first:
+- [ ] `partsToSave` (session): only comments added or deleted in this session and no longer marked are left out; comments that came with the file are never dropped, even when their marks are in locked paragraphs
+- [ ] `addComment:...` touches no part until the text is marked; a refused mark leaves at most an empty comments part
+- [ ] `saveNow` and `saveCopyTo:` both write `partsToSave`; the recovery still writes `_parts.changed` (it may keep a comment that is no longer marked, which is harmless)
+- [ ] The reading bar now has five buttons; `sessionChanged` counts five only while editing, where the bar is unchanged
+
+On the iPad and in real Word (owner): the "Comments" section of `docs/device-checklist.md`.
