@@ -61,6 +61,10 @@ static const CGFloat kRow = 44;
     button.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
     button.titleLabel.font = [UIFont systemFontOfSize:17];
     [button setTitle:title forState:UIControlStateNormal];
+    if ([title isEqualToString:@"\u25B2"])
+        button.accessibilityLabel = @"Previous match";
+    else if ([title isEqualToString:@"\u25BC"])
+        button.accessibilityLabel = @"Next match";
     [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
     return button;
 }

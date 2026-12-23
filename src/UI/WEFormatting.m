@@ -2,6 +2,20 @@
 
 static const CGFloat kBarHeight = 44;
 
+/// What VoiceOver says for a button whose title is a letter or a symbol (PLAN.md task 6.5); nil
+/// lets it read the title.
+static NSString *Spoken(NSString *title) {
+    NSDictionary *names = @{
+        @"B" : @"Bold",
+        @"I" : @"Italic",
+        @"U" : @"Underline",
+        @"S" : @"Strikethrough",
+        @"x\u00B2" : @"Superscript",
+        @"x\u2082" : @"Subscript"
+    };
+    return [names objectForKey:title];
+}
+
 typedef void (^WEChoice)(void);
 
 @interface WEFormatting () <UIImagePickerControllerDelegate, UINavigationControllerDelegate>
@@ -49,6 +63,7 @@ typedef void (^WEChoice)(void);
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
     button.titleLabel.font = [UIFont systemFontOfSize:17];
     [button setTitle:title forState:UIControlStateNormal];
+    button.accessibilityLabel = Spoken(title);
     [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
     CGFloat width = MAX(
         38, ceil([title sizeWithAttributes:@{NSFontAttributeName : button.titleLabel.font}].width) +
