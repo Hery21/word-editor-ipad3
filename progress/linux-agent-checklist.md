@@ -103,3 +103,9 @@ Confirmed Dec 22 2026: the owner asked the assistant to decide. Recorded as **D1
 - [x] In `PROGRESS.md`, update the phase 1 row (tasks done: 5 of 8)
 - [x] Commit: `docs: record tasks 1.1 to 1.5 as checked on Linux`
 - [ ] Still not covered: running the Core tests **on the iPad** (`PLAN.md` risk table), which needs the owner
+## Plan 07: Phase 6 (6.1, 6.5 in part, 6.6). Written Dec 23 2026 on Windows, not built
+
+- [ ] `make check` passes (format, Core tests, iPad build). Only `src/UI/WEFormatting.m` and `src/UI/WEFindBar.m` changed in code; `make format` may rewrap them
+- [ ] Read through: `Spoken()` in `WEFormatting.m` uses `objectForKey:` and the titles match the ones passed to `add:` (B, I, U, S, x\u00B2, x\u2082)
+- [ ] `docs/device-checklist.md`: every "seen" date matches `progress/owner-checks.md` and the phase files; nothing listed there is missing
+- [ ] No Core change, so the Core tests need not be run on the iPad again

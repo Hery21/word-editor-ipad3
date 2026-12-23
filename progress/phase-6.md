@@ -4,16 +4,16 @@ Details: `PLAN.md`, section 8, Phase 6. Overview: [PROGRESS.md](../PROGRESS.md).
 
 ## Where it stands
 
-Two tasks started early, the ones that need nothing from the owner. The rest needs the app in use.
+6.1 done. 6.3, 6.5, 6.6 and 6.7 started. Next without the owner: 6.4, faster Return and Backspace inside lists. The rest needs the app in use: walk [docs/device-checklist.md](../docs/device-checklist.md).
 
 ## Tasks
 
-- [ ] **6.1** Core tests on the iPad
+- [x] **6.1** Core tests on the iPad (Dec 22 2026: 168 tests, 0 failed)
 - [ ] **6.2** One-hour memory test
 - [~] **6.3** Documents from other programs. *LibreOffice-made files done; files from real Word and Google Docs still wanted*
 - [ ] **6.4** Speed work where needed
-- [ ] **6.5** Accessibility and orientations
-- [ ] **6.6** Device checklist
+- [~] **6.5** Accessibility and orientations. *Spoken names for the symbol buttons; not yet heard with VoiceOver; larger text and rotation not yet tried*
+- [~] **6.6** Device checklist. *Written (docs/device-checklist.md); walking it together waits for the owner*
 - [~] **6.7** User guide, handoff, `v1.0` tag. *Guide written (docs/user-guide.md); handoff and tag wait for version 1.0*
 
 ## Done when
@@ -24,4 +24,5 @@ Two tasks started early, the ones that need nothing from the owner. The rest nee
 
 Newest first.
 
+- **Dec 23 2026:** 6.1 ticked from the iPad run of Dec 22 (168 tests, 0 failed). 6.6: docs/device-checklist.md gathers every check by hand, with what was already seen. 6.5 in part: VoiceOver names for the B, I, U, S, superscript, subscript and find-bar arrow buttons. Written on Windows; **not yet built or checked on Linux**, not yet heard on the iPad.
 - **Dec 23 2026:** 6.3 in part: documents made by LibreOffice with a table (merged cell), footnote, endnote, comment, tracked insertion, contents list, fields, bookmark, link, text box, lists and several scripts, in both its Word export formats, and a plain text conversion. `wecheck` passes on all; rebuilt copies look identical in LibreOffice. 6.7: the user guide.
