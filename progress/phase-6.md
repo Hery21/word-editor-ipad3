@@ -24,6 +24,8 @@ Details: `PLAN.md`, section 8, Phase 6. Overview: [PROGRESS.md](../PROGRESS.md).
 
 Newest first.
 
+- **Dec 23 2026:** Fix to 6.4: `WEListLabels.m` called release and `[super dealloc]`, which the app build (`-fobjc-arc`) refuses. Taken out. Still **not built on Linux**.
+
 - **Dec 23 2026:** 6.4 in part: `WEListLabels` (Core) keeps whether each paragraph object is in a list, so Return or Backspace in a list works out only the changed paragraphs; counting still runs over the whole document. 6.5 in part: the formatting bar, find bar, documents, headings and versions lists follow the iPad text size; bars stay 44 points high, so their text stops growing at 24 points. Written on Windows; **not yet built or checked on Linux**, not yet tried on the iPad.
 
 - **Dec 23 2026:** 6.1 ticked from the iPad run of Dec 22 (168 tests, 0 failed). 6.6: docs/device-checklist.md gathers every check by hand, with what was already seen. 6.5 in part: VoiceOver names for the B, I, U, S, superscript, subscript and find-bar arrow buttons. Written on Windows; **not yet built or checked on Linux**, not yet heard on the iPad.

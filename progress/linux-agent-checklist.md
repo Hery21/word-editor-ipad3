@@ -114,7 +114,7 @@ Confirmed Dec 22 2026: the owner asked the assistant to decide. Recorded as **D1
 Automated, on Linux:
 - [ ] `make check` passes. New files: `src/Core/WEListLabels.{h,m}`, `tests/core/WEListLabelsTests.m`, `src/UI/WEType.{h,m}`. If the Makefile or test runner lists files by name rather than by wildcard, add them, and say so in the commit
 - [ ] The four `listLabels...` tests run and pass (check they appear in the test output; the count goes up by 4)
-- [ ] `WEListLabels.m` is Core: manual retain and release like the rest of Core (`dealloc` releases, `NewTable` autoreleased), no UIKit
+- [ ] `WEListLabels.m` is Core: ARC like the rest of Core (the app builds every `src/` file with `-fobjc-arc`; plan 09 took out the release calls plan 08 had), no UIKit. `tests/core/WEListLabelsTests.m` stays manual like the other tests (`-fno-objc-arc`)
 - [ ] The test builds its `WEDocument` with `alloc init` and the setters, not from a zip. If `WEDocument` must not be made that way, change the fixture, not the class
 
 Read through:
@@ -124,3 +124,8 @@ Read through:
 - [ ] UI: `WEType.m`, the `textSizeChanged` methods in `WEFormatting.m` and `WEFindBar.m`, and row heights in the three lists; ARC as in the rest of `src/UI`
 
 Only on the iPad (owner, in docs/device-checklist.md): larger and smaller text, the speed of Return in a long list. Core changed, so run `DEVICE_TESTS=1 ./deploy.sh` again.
+## Plan 09: ARC fix for WEListLabels. Written Dec 23 2026 on Windows, not built
+
+- [ ] `grep -n "release\]\|autorelease\]\|dealloc" src/Core/WEListLabels.m` finds nothing
+- [ ] `make check` passes (covers plans 08 and 09 together)
+- [ ] `tests/Makefile`: the host Core tests pick up `tests/core/WEListLabelsTests.m` and `src/Core/WEListLabels.m` (the app Makefile uses wildcards; check the test one does too)

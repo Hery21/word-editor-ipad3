@@ -4,7 +4,7 @@
 
 ## Now
 
-- **Current phase:** 5, [progress/phase-5.md](progress/phase-5.md), on branch `wip/phase-5` (holds all earlier work)
+- **Current phase:** 6, [progress/phase-6.md](progress/phase-6.md), on branch `wip/phase-5` (holds all earlier work)
 - **Phases 1 to 4:** built; some checks wait for the owner
 
 **Things only the owner can check:** [progress/owner-checks.md](progress/owner-checks.md)
