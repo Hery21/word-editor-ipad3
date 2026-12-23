@@ -193,6 +193,11 @@ static NSString *RunXML(WEDocxBuilder *builder, WEImportRun *run) {
     case WEImportPicture: {
         if (!builder)
             return @"";
+        if (builder->_inNote) { // a note's part has relationships of its own
+            [builder->_report lost:@"picture in a note or comment"
+                              many:@"pictures in notes or comments"];
+            return @"";
+        }
         if (builder->_inPart) {
             [builder->_report lost:@"picture in a header or footer"
                               many:@"pictures in headers or footers"];
@@ -217,6 +222,16 @@ static NSString *RunXML(WEDocxBuilder *builder, WEImportRun *run) {
         NSString *xml = [[NSString alloc] initWithData:drawing encoding:NSUTF8StringEncoding];
         return [NSString stringWithFormat:@"<w:r>%@%@</w:r>", look, xml ? xml : @""];
     }
+    case WEImportCommentStart:
+        if (!builder || builder->_inPart || builder->_inNote)
+            return @"";
+        return [NSString stringWithFormat:@"<w:commentRangeStart w:id=\"%d\"/>", run.comment];
+    case WEImportCommentEnd:
+        if (!builder || builder->_inPart || builder->_inNote)
+            return @"";
+        return [NSString stringWithFormat:@"<w:commentRangeEnd w:id=\"%d\"/><w:r>"
+                                          @"<w:commentReference w:id=\"%d\"/></w:r>",
+                                          run.comment, run.comment];
     case WEImportNote: {
         if (!builder || builder->_inPart || builder->_inNote) {
             if (builder)
@@ -271,7 +286,7 @@ static int ListOf(WEDocxBuilder *builder, WEImportParagraph *paragraph) {
         return 0;
     }
     BOOL bullets = paragraph.list == 1;
-    BOOL starts = !builder->_lastWasList || paragraph.listRestart;
+    BOOL starts = paragraph.listRestart; // the reader says when a list counts from 1 again
     builder->_lastWasList = YES;
     if (bullets) {
         if (!builder->_bullets)
@@ -288,7 +303,7 @@ static NSString *ParagraphXML(WEDocxBuilder *builder, WEImportParagraph *paragra
     [xml appendString:ParagraphProperties(paragraph, ListOf(builder, paragraph))];
     NSString *link = nil;
     for (WEImportRun *run in paragraph.runs) {
-        NSString *wanted = builder && !builder->_inPart ? run.link : nil;
+        NSString *wanted = builder && !builder->_inPart && !builder->_inNote ? run.link : nil;
         if (run.kind == WEImportNote || run.kind == WEImportPicture)
             wanted = nil;
         if (link && ![link isEqualToString:wanted ? wanted : @""]) {
@@ -454,6 +469,49 @@ static BOOL AddHeadingStyles(WEDocxBuilder *builder) {
     return YES;
 }
 
+/// The comments part: each comment's paragraphs, with Word's mark at the start of the first.
+static BOOL AddComments(WEDocxBuilder *builder, NSArray *comments) {
+    if (!comments.count)
+        return YES;
+    NSString *part = [builder->_parts addCommentsPart];
+    NSString *xml = Text([builder->_parts partNamed:part ? part : @""]);
+    NSMutableString *all = [NSMutableString string];
+    builder->_inNote = YES;
+    for (NSUInteger i = 0; i < comments.count; i++) {
+        WEImportComment *comment = [comments objectAtIndex:i];
+        [all appendFormat:@"<w:comment w:id=\"%lu\" w:author=\"%@\"", (unsigned long)i,
+                          Escaped(comment.author ? comment.author : @"")];
+        if (comment.date.length)
+            [all appendFormat:@" w:date=\"%@\"", Escaped(comment.date)];
+        if (comment.initials.length)
+            [all appendFormat:@" w:initials=\"%@\"", Escaped(comment.initials)];
+        [all appendString:@">"];
+        NSArray *paragraphs = comment.paragraphs.count
+                                  ? comment.paragraphs
+                                  : [NSArray arrayWithObject:[[WEImportParagraph alloc] init]];
+        BOOL first = YES;
+        for (WEImportParagraph *p in paragraphs) {
+            NSString *one = ParagraphXML(builder, p);
+            if (first) {
+                NSRange end = [one rangeOfString:@"</w:pPr>"];
+                NSUInteger at = end.location != NSNotFound ? NSMaxRange(end) : 5; // after <w:p>
+                one = [NSString stringWithFormat:@"%@<w:r><w:annotationRef/></w:r>%@",
+                                                 [one substringToIndex:at],
+                                                 [one substringFromIndex:at]];
+                first = NO;
+            }
+            [all appendString:one];
+        }
+        [all appendString:@"</w:comment>"];
+    }
+    builder->_inNote = NO;
+    xml = BeforeLast(xml, @"</w:comments>", all);
+    if (!xml || !part)
+        return NO;
+    [builder->_parts setData:Data(xml) ofPart:part];
+    return YES;
+}
+
 NSData *WEDocxFromImport(WEImportDocument *document) {
     NSData *blank = WEBlankDocument();
     WEDocxBuilder *builder = [[WEDocxBuilder alloc] init];
@@ -485,6 +543,8 @@ NSData *WEDocxFromImport(WEImportDocument *document) {
 
     if (!AddNotes(builder, WENoteFootnote, builder->_footnotes) ||
         !AddNotes(builder, WENoteEndnote, builder->_endnotes))
+        return nil;
+    if (!AddComments(builder, document.comments))
         return nil;
     NSMutableString *references = [NSMutableString string];
     NSString *header = AddHeaderPart(builder, document.header, NO);

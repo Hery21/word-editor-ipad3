@@ -6,7 +6,7 @@
             strike = _strike, halfPoints = _halfPoints, vertAlign = _vertAlign, font = _font,
             color = _color, highlight = _highlight, link = _link, picture = _picture,
             pictureType = _pictureType, width = _width, height = _height, endnote = _endnote,
-            note = _note;
+            note = _note, comment = _comment;
 
 + (instancetype)runOfKind:(WEImportRunKind)kind {
     WEImportRun *run = [[WEImportRun alloc] init];
@@ -133,15 +133,21 @@ static void Count(NSMutableDictionary *counts, NSMutableArray *order, NSString *
 
 @end
 
+@implementation WEImportComment
+@synthesize author = _author, initials = _initials, date = _date, paragraphs = _paragraphs;
+@end
+
 @implementation WEImportDocument
 
-@synthesize blocks = _blocks, header = _header, footer = _footer, report = _report;
+@synthesize blocks = _blocks, header = _header, footer = _footer, comments = _comments,
+            report = _report;
 
 + (instancetype)document {
     WEImportDocument *document = [[WEImportDocument alloc] init];
     document.blocks = [NSMutableArray array];
     document.header = [NSMutableArray array];
     document.footer = [NSMutableArray array];
+    document.comments = [NSMutableArray array];
     document.report = [[WEImportReport alloc] init];
     return document;
 }

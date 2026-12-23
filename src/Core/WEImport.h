@@ -13,6 +13,8 @@ typedef enum {
     WEImportPageBreak,
     WEImportPicture, ///< `picture` holds PNG or JPEG bytes
     WEImportNote,    ///< `note` holds the footnote's or endnote's paragraphs
+    WEImportCommentStart, ///< `comment` is the comment's index in the document
+    WEImportCommentEnd,
 } WEImportRunKind;
 
 typedef enum {
@@ -31,6 +33,7 @@ typedef enum {
     NSData *_picture;
     double _width, _height;
     NSArray *_note;
+    int _comment;
 }
 + (instancetype)runOfKind:(WEImportRunKind)kind;
 @property (nonatomic, assign) WEImportRunKind kind;
@@ -47,6 +50,7 @@ typedef enum {
 @property (nonatomic, assign) double width, height;          ///< points; 0 when not known
 @property (nonatomic, assign) BOOL endnote;
 @property (nonatomic, retain, nullable) NSArray *note; ///< of WEImportParagraph
+@property (nonatomic, assign) int comment; ///< for the comment runs
 /// Same look and link, so two text runs can be joined.
 - (BOOL)looksLike:(WEImportRun *)other;
 @end
@@ -83,6 +87,18 @@ typedef enum {
 @property (nonatomic, assign) BOOL merged; ///< merged cells were split apart
 @end
 
+/// A comment: who wrote it, when, and what it says.
+@interface WEImportComment : NSObject {
+  @private
+    NSString *_author, *_initials, *_date;
+    NSArray *_paragraphs;
+}
+@property (nonatomic, copy, nullable) NSString *author;
+@property (nonatomic, copy, nullable) NSString *initials;
+@property (nonatomic, copy, nullable) NSString *date; ///< as Word writes it: 2026-12-20T09:30:00Z
+@property (nonatomic, retain, nullable) NSArray *paragraphs; ///< of WEImportParagraph
+@end
+
 /// What was left out or simplified, counted by kind, in the order first met.
 @interface WEImportReport : NSObject {
   @private
@@ -103,13 +119,15 @@ typedef enum {
 
 @interface WEImportDocument : NSObject {
   @private
-    NSMutableArray *_blocks, *_header, *_footer;
+    NSMutableArray *_blocks, *_header, *_footer, *_comments;
     WEImportReport *_report;
 }
 /// WEImportParagraph and WEImportTable, in order.
 @property (nonatomic, retain) NSMutableArray *blocks;
 @property (nonatomic, retain) NSMutableArray *header; ///< of WEImportParagraph; empty for none
 @property (nonatomic, retain) NSMutableArray *footer;
+/// Of WEImportComment; a comment's runs give its index here.
+@property (nonatomic, retain) NSMutableArray *comments;
 @property (nonatomic, retain) WEImportReport *report;
 + (instancetype)document;
 @end
