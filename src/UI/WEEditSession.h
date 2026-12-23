@@ -4,6 +4,7 @@
 
 #import "WEDocumentStore.h"
 #import "WEFormat.h"
+#import "WENotes.h"
 #import "WETextBuilder.h"
 #import "WETextView.h"
 
@@ -76,6 +77,20 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable NSString *)mismatch;
 /// A block whose paragraph can be edited and has at least `length` characters, from `block` on.
 - (NSUInteger)editableBlockFrom:(NSUInteger)block length:(NSUInteger)length list:(BOOL)list;
+#pragma mark - Footnotes and endnotes (D24)
+
+/// Whether the character at `index` is the mark of a footnote or endnote.
+- (BOOL)isNoteAt:(NSUInteger)index;
+/// The note whose mark is at `index`, as text to show, and "Footnote" or "Endnote" in `title`.
+/// It becomes the note that changeNoteTo: changes. nil when there is no note there.
+- (nullable NSAttributedString *)noteAt:(NSUInteger)index title:(NSString *_Nullable *_Nullable)title;
+/// Whether the note last shown can be edited here: plain paragraphs only, no list labels.
+@property (nonatomic, readonly) BOOL noteIsEditable;
+/// Gives the note last shown this text. Returns why not, or nil. Not part of Undo.
+- (nullable NSString *)changeNoteTo:(NSString *)text;
+/// A new, empty note of this kind, with its mark at the cursor.
+- (void)insertNote:(WENoteKind)kind;
+
 /// Saves a copy to `path` and returns why it failed, or nil.
 - (nullable NSString *)saveCopyTo:(NSString *)path;
 

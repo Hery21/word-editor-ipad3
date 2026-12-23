@@ -317,7 +317,14 @@ typedef void (^WEChoice)(void);
             [weakSelf pickPicture:button];
         }
     ] mutableCopy];
-    if (_session.selectionHasLink) {
+[names addObjectsFromArray:@[ @"Footnote", @"Endnote" ]];
+[choices addObject:^{
+    [session insertNote:WENoteFootnote];
+}];
+[choices addObject:^{
+    [session insertNote:WENoteEndnote];
+}];
+if (_session.selectionHasLink) {
         [names addObject:@"Remove link"];
         [choices addObject:^{
             [session linkTo:nil];

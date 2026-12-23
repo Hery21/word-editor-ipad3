@@ -35,7 +35,12 @@ static NSInteger sCopiedAt;
     NSMutableDictionary<NSString *, NSString *> *_pending; // formatting for what is typed next
     NSUInteger _pendingAt;
     BOOL _keptVersion;
-    NSTimeInterval _lastSave;
+NSTimeInterval _lastSave;
+NSUInteger _noteEdits, _savedNoteEdits; // note changes are not in the editor's count
+WENoteKind _noteKind;                   // the note last shown
+NSString *_noteId, *_noteText;
+NSArray<WEParagraph *> *_noteParagraphs;
+BOOL _noteEditable;
 }
 
 - (instancetype)initWithTextView:(WETextView *)textView
@@ -578,6 +583,142 @@ static NSInteger sCopiedAt;
     return NO;
 }
 
+#pragma mark - Footnotes and endnotes
+
+/// The bytes of the atom at a character of the screen, or nil.
+- (NSData *)atomBytesAt:(NSUInteger)index {
+    NSString *screen = _view.textStorage.string;
+    if (index >= screen.length || [screen characterAtIndex:index] != 0xFFFC)
+        return nil;
+    WEPosition at = [_map positionAt:index];
+    if (at.block >= _editor.paragraphs.count)
+        return nil;
+    for (WEObject *atom in [_editor.paragraphs[at.block] atoms])
+        if (atom.index == at.offset)
+            return atom.bytes;
+    return nil;
+}
+
+- (BOOL)isNoteAt:(NSUInteger)index {
+    NSData *atom = [self atomBytesAt:index];
+    return atom && WENoteReference(atom, NULL, NULL);
+}
+
+- (WENotes *)notesOfKind:(WENoteKind)kind {
+    NSString *name = [_document partOfType:WENotesPartType(kind)];
+    return name ? [WENotes notesWithData:[_document dataOfPart:name] kind:kind] : nil;
+}
+
+- (BOOL)noteIsEditable {
+    return _noteEditable;
+}
+
+- (NSAttributedString *)noteAt:(NSUInteger)index title:(NSString **)title {
+    NSData *atom = [self atomBytesAt:index];
+    WENoteKind kind = WENoteFootnote;
+    NSString *identifier = nil;
+    if (!atom || !WENoteReference(atom, &kind, &identifier))
+        return nil;
+    WENote *note = [[self notesOfKind:kind] noteWithIdentifier:identifier];
+    if (!note)
+        return nil;
+    NSMutableAttributedString *text = [[NSMutableAttributedString alloc] init];
+    BOOL editable = [note isNormal];
+    for (WEParagraph *p in note.paragraphs) {
+        NSUInteger decoration = 0;
+        [text appendAttributedString:[_builder textFor:p label:@"" decoration:&decoration]];
+        editable = editable && !p.lock && !decoration;
+    }
+    if ([text.string hasSuffix:@"\n"]) // each paragraph ends with one; the note's last does not count
+        [text deleteCharactersInRange:NSMakeRange(text.length - 1, 1)];
+    // Edits are worked out from the text, so it must be the paragraphs' text exactly.
+    _noteEditable = editable && [text.string isEqualToString:note.text];
+    _noteKind = kind;
+    _noteId = identifier;
+    _noteText = note.text;
+    _noteParagraphs = note.paragraphs;
+    if (title)
+        *title = kind == WENoteEndnote ? @"Endnote" : @"Footnote";
+    return text;
+}
+
+/// A character of a note's text (paragraphs joined by "\n") as a paragraph and offset.
+static WEPosition NotePosition(NSArray<WEParagraph *> *paragraphs, NSUInteger index) {
+    NSUInteger block = 0;
+    while (block + 1 < paragraphs.count && index > paragraphs[block].text.length) {
+        index -= paragraphs[block].text.length + 1;
+        block++;
+    }
+    return WEAt(block, MIN(index, paragraphs[block].text.length));
+}
+
+- (NSString *)changeNoteTo:(NSString *)text {
+    if (!_noteId || !_noteEditable)
+        return @"This note cannot be changed here.";
+    NSString *was = _noteText;
+    if ([text isEqualToString:was])
+        return nil;
+    NSUInteger head = 0, tail = 0;
+    while (head < was.length && head < text.length &&
+           [was characterAtIndex:head] == [text characterAtIndex:head])
+        head++;
+    while (tail < was.length - head && tail < text.length - head &&
+           [was characterAtIndex:was.length - 1 - tail] ==
+               [text characterAtIndex:text.length - 1 - tail])
+        tail++;
+    NSRange gone = NSMakeRange(head, was.length - head - tail);
+    NSString *came = [text substringWithRange:NSMakeRange(head, text.length - head - tail)];
+    NSString *atom = [NSString stringWithFormat:@"%C", (unichar)0xFFFC];
+    if ([[was substringWithRange:gone] rangeOfString:atom].location != NSNotFound ||
+        [came rangeOfString:atom].location != NSNotFound)
+        return @"The note's number and pictures cannot be removed or added here.";
+    WEEditor *editor = [[WEEditor alloc] initWithParagraphs:_noteParagraphs];
+    WEPosition from = NotePosition(_noteParagraphs, gone.location);
+    WEPosition to = NotePosition(_noteParagraphs, NSMaxRange(gone));
+    NSString *why = [editor refusalFrom:from to:to];
+    if (why)
+        return why;
+    if (![editor replaceFrom:from to:to with:came typing:NO])
+        return @"The note could not be changed.";
+    NSString *part = [_document partOfType:WENotesPartType(_noteKind)];
+    NSData *data = [[self notesOfKind:_noteKind] dataWithNote:_noteId paragraphs:editor.paragraphs];
+    if (!part || !data)
+        return @"The note could not be changed.";
+    [_parts setData:data ofPart:part];
+    [_document useParts:_parts.changed];
+    _noteParagraphs = [editor.paragraphs copy];
+    _noteText = [text copy];
+    _noteEdits++;
+    [self changed];
+    return nil;
+}
+
+- (void)insertNote:(WENoteKind)kind {
+    WEPosition at = [self selectionStart];
+    NSString *why = [_editor refusalFrom:at to:at];
+    if (why) {
+        [self.delegate sessionRefused:why];
+        return;
+    }
+    NSString *part = [_document partOfType:WENotesPartType(kind)];
+    if (!part && [_parts addNotesPart:kind]) {
+        [_document useParts:_parts.changed];
+        part = [_document partOfType:WENotesPartType(kind)];
+    }
+    NSString *identifier = nil;
+    NSData *data = part ? [[self notesOfKind:kind] dataWithNewNote:&identifier] : nil;
+    if (!data) {
+        [self.delegate sessionRefused:@"The note could not be added."];
+        return;
+    }
+    [_parts setData:data ofPart:part];
+    [_document useParts:_parts.changed];
+    NSData *reference = WENoteReferenceAtom(kind, identifier);
+    [self format:^(WEPosition from, WEPosition to) {
+        return [self->_editor insertAtom:reference at:from];
+    }];
+}
+
 #pragma mark - Copy and paste
 
 - (void)copySelection {
@@ -680,8 +821,9 @@ static NSInteger sCopiedAt;
 
 - (void)saveNow {
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(saveNow) object:nil];
-    NSUInteger changes = _editor.changes;
-    if (changes == _saved || self.holdSaving)
+NSUInteger changes = _editor.changes;
+NSUInteger edits = _noteEdits;
+    if ((changes == _saved && edits == _savedNoteEdits) || self.holdSaving)
         return;
     _lastSave = CACurrentMediaTime();
     NSArray *paragraphs = [_editor.paragraphs copy]; // never changed in place, so safe to share
@@ -709,12 +851,13 @@ static NSInteger sCopiedAt;
         NSString *stamp = saved ? WEFileStamp([NSData dataWithContentsOfFile:path]) : nil;
         dispatch_async(dispatch_get_main_queue(), ^{
             if (saved) {
-                self->_saved = changes;
+self->_saved = changes;
+self->_savedNoteEdits = edits;
                 self->_onDisk = paragraphs;
                 self->_stamp = stamp;
                 [self keepRecovery];
                 [self->_store touchDocument:self->_identifier];
-                if (self->_editor.changes == changes)
+                if (self->_editor.changes == changes && self->_noteEdits == edits)
                     [self.delegate sessionUnsaved:NO];
             } else {
                 self->_keptVersion = versions ? NO : self->_keptVersion;

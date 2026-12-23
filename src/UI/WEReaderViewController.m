@@ -1,6 +1,7 @@
 #import "WEReaderViewController.h"
 #import "WEType.h"
 #import "WETheme.h"
+#import "WENoteViewController.h"
 
 #import "WEEditSession.h"
 #import "WEFindBar.h"
@@ -46,7 +47,8 @@ static const NSUInteger kLayoutSlice = 1500;
 
 @end
 
-@interface WEReaderViewController () <WEFindBarDelegate, WEEditSessionDelegate>
+@interface WEReaderViewController () <WEFindBarDelegate, WEEditSessionDelegate,
+                                       UIGestureRecognizerDelegate>
 @end
 
 @implementation WEReaderViewController {
@@ -70,7 +72,8 @@ static const NSUInteger kLayoutSlice = 1500;
     BOOL _laying;
     CGFloat _keyboard; // points of this screen it covers
     CFTimeInterval _layStarted;
-    double _worstSlice;
+double _worstSlice;
+UITapGestureRecognizer *_noteTap; // on a footnote or endnote mark
 }
 
 - (instancetype)initWithStore:(WEDocumentStore *)store document:(WEStoredDocument *)document {
@@ -98,7 +101,11 @@ _textView.indicatorStyle =
 _textView.textContainerInset = UIEdgeInsetsMake(24, kMargin, 24, kMargin);
     _textView.layoutManager.allowsNonContiguousLayout = YES; // D18
     _textView.text = @"Opening...";
-    [self.view addSubview:_textView];
+[self.view addSubview:_textView];
+_noteTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(noteTapped:)];
+_noteTap.delegate = self;
+[_textView addGestureRecognizer:_noteTap];
+[self preferNoteTap];
 
     [self buttons];
     [[NSNotificationCenter defaultCenter] addObserver:self
@@ -241,7 +248,8 @@ static const NSUInteger kFirstBlocks = 80;
                                                   presenter:self
                                                       width:self.view.bounds.size.width];
     _textView.inputAccessoryView = _formatting.bar;
-    _textView.editable = YES;
+_textView.editable = YES;
+[self preferNoteTap];
     [_findBar setReplacing:YES];
     [self placeText];
     [self buttons];
@@ -596,6 +604,71 @@ static const NSUInteger kFirstBlocks = 80;
     list.modalPresentationStyle = UIModalPresentationPopover;
     list.popoverPresentationController.barButtonItem = button;
     [self presentViewController:list animated:YES completion:nil];
+}
+
+#pragma mark - Footnotes and endnotes
+
+/// The text view's own taps wait for ours, which gives up at once unless a note mark was tapped.
+- (void)preferNoteTap {
+    for (UIGestureRecognizer *other in _textView.gestureRecognizers)
+        if (other != _noteTap)
+            [other requireGestureRecognizerToFail:_noteTap];
+}
+
+/// The character of a note mark under `point` (in the text view), or NSNotFound.
+- (NSUInteger)noteIndexAt:(CGPoint)point rect:(CGRect *)rect {
+    if (!_session || !_textView.textStorage.length)
+        return NSNotFound;
+    UIEdgeInsets inset = _textView.textContainerInset;
+    CGPoint inText = CGPointMake(point.x - inset.left, point.y - inset.top);
+    NSLayoutManager *layout = _textView.layoutManager;
+    NSUInteger glyph = [layout glyphIndexForPoint:inText inTextContainer:_textView.textContainer];
+    CGRect box = [layout boundingRectForGlyphRange:NSMakeRange(glyph, 1)
+                                   inTextContainer:_textView.textContainer];
+    if (!CGRectContainsPoint(CGRectInset(box, -6, -6), inText))
+        return NSNotFound;
+    NSUInteger index = [layout characterIndexForGlyphAtIndex:glyph];
+    if (![_session isNoteAt:index])
+        return NSNotFound;
+    if (rect)
+        *rect = CGRectOffset(box, inset.left, inset.top);
+    return index;
+}
+
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)recognizer {
+    if (recognizer != _noteTap)
+        return YES;
+    return [self noteIndexAt:[recognizer locationInView:_textView] rect:NULL] != NSNotFound;
+}
+
+- (void)noteTapped:(UITapGestureRecognizer *)tap {
+    CGRect mark = CGRectZero;
+    NSUInteger index = [self noteIndexAt:[tap locationInView:_textView] rect:&mark];
+    NSString *title = nil;
+    NSAttributedString *text = index == NSNotFound ? nil : [_session noteAt:index title:&title];
+    if (!text)
+        return;
+    BOOL editable = _textView.editable && _session.noteIsEditable;
+    WENoteViewController *note =
+        [[WENoteViewController alloc] initWithText:text title:title editable:editable];
+    __weak typeof(self) weakSelf = self;
+    note.finished = ^(NSString *changed) {
+        typeof(self) me = weakSelf;
+        if (!me)
+            return;
+        NSString *why = changed ? [me->_session changeNoteTo:changed] : nil;
+        [me dismissViewControllerAnimated:YES
+                               completion:^{
+                                   if (why)
+                                       [me sessionRefused:why];
+                               }];
+    };
+    UINavigationController *panel = [[UINavigationController alloc] initWithRootViewController:note];
+    panel.modalPresentationStyle = UIModalPresentationPopover;
+    panel.modalInPopover = editable; // a tap outside must not lose what was typed
+    panel.popoverPresentationController.sourceView = _textView;
+    panel.popoverPresentationController.sourceRect = mark;
+    [self presentViewController:panel animated:YES completion:nil];
 }
 
 #pragma mark - Find
