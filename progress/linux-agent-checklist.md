@@ -232,3 +232,18 @@ By hand, on Linux:
 - [ ] A real .rtf from Word or LibreOffice (`samples/`, not committed): convert it the same way and compare with the original
 
 Real Word, later with plan 19: a converted file opens with no repair message.
+## Plan 18: Phase 9.6 part 2, .odt reader and comments in the writer (D30 to D32). Branch wip/phase-9. Written Dec 23 2026 on Windows, not built
+
+What was checked before: `WEODTScan.m` with the real `WEXMLScanner.m`, as C, in Copilot's sandbox (gcc 13, `-Wall -Wextra -Werror`): the 5 fixtures of the new tests, 20,000 damaged copies and deep nesting under AddressSanitizer and UBSan. Nothing in Objective-C was compiled.
+
+Automated, on Linux:
+- [ ] `make check` passes. New: `src/Core/WEODTScan.{h,m}`, `WEODTReader.{h,m}`, `tests/core/WEODTImportTests.m` (6 tests, `odt...`). Changed: `WEImport.{h,m}` (comments), `WEDocxWriter.m` (comments; no pictures or links in notes; lists restart only when the reader says)
+- [ ] Plan 17's 10 `import...` tests still pass after the writer changes
+- [ ] The tests build their .odt files with `RDZipBuilder`, from `NSDictionary` entries made with `dictionaryWithObjectsAndKeys:`
+- [ ] Assumptions to confirm: `WEComments` reads the comments the writer makes (`w:id`, author, date, initials, `annotationRef` first); `WETableRows` gives `""` for a cell with one empty paragraph; `WEElement valueOf:` reads `w:numId`
+
+By hand, on Linux:
+- [ ] Save a real document from LibreOffice as .odt (`samples/`, not committed), convert it with the reader and writer, and open the .docx with `soffice --headless --convert-to pdf`: lists, tables, notes and comments look right
+- [ ] The same with an .odt that Word saved: Word writes the same prefixes (office:, text:, style:), which the scanner expects
+
+Real Word, later with plan 19: a converted file with comments and notes opens with no repair message.
