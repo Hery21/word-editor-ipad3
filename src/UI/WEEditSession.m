@@ -583,7 +583,7 @@ BOOL _noteEditable;
     return NO;
 }
 
-#pragma mark - Footnotes and endnotes
+#pragma mark - Footnotes, endnotes, headers and footers
 
 /// The bytes of the atom at a character of the screen, or nil.
 - (NSData *)atomBytesAt:(NSUInteger)index {
@@ -613,37 +613,33 @@ BOOL _noteEditable;
     return _noteEditable;
 }
 
-- (NSAttributedString *)noteAt:(NSUInteger)index title:(NSString **)title {
-    NSData *atom = [self atomBytesAt:index];
-    WENoteKind kind = WENoteFootnote;
-    NSString *identifier = nil;
-    if (!atom || !WENoteReference(atom, &kind, &identifier))
-        return nil;
-    WENote *note = [[self notesOfKind:kind] noteWithIdentifier:identifier];
-    if (!note)
-        return nil;
+/// The paragraphs' text, joined by "\n".
+static NSString *Joined(NSArray<WEParagraph *> *paragraphs) {
+    NSMutableArray *texts = [NSMutableArray arrayWithCapacity:paragraphs.count];
+    for (WEParagraph *p in paragraphs)
+        [texts addObject:p.text];
+    return [texts componentsJoinedByString:@"\n"];
+}
+
+/// Paragraphs of a note, header or footer as text to show. `*plain` says whether an edit of that
+/// text can be worked out: no locked blocks or list labels, and one character for each character.
+- (NSAttributedString *)textOfParagraphs:(NSArray<WEParagraph *> *)paragraphs plain:(BOOL *)plain {
     NSMutableAttributedString *text = [[NSMutableAttributedString alloc] init];
-    BOOL editable = [note isNormal];
-    for (WEParagraph *p in note.paragraphs) {
+    BOOL simple = YES;
+    for (WEParagraph *p in paragraphs) {
         NSUInteger decoration = 0;
         [text appendAttributedString:[_builder textFor:p label:@"" decoration:&decoration]];
-        editable = editable && !p.lock && !decoration;
+        simple = simple && !p.lock && !decoration;
     }
-    if ([text.string hasSuffix:@"\n"]) // each paragraph ends with one; the note's last does not count
+    if ([text.string hasSuffix:@"\n"]) // each paragraph ends with one; the last does not count
         [text deleteCharactersInRange:NSMakeRange(text.length - 1, 1)];
-    // Edits are worked out from the text, so it must be the paragraphs' text exactly.
-    _noteEditable = editable && [text.string isEqualToString:note.text];
-    _noteKind = kind;
-    _noteId = identifier;
-    _noteText = note.text;
-    _noteParagraphs = note.paragraphs;
-    if (title)
-        *title = kind == WENoteEndnote ? @"Endnote" : @"Footnote";
+    if (plain)
+        *plain = simple && [text.string isEqualToString:Joined(paragraphs)];
     return text;
 }
 
-/// A character of a note's text (paragraphs joined by "\n") as a paragraph and offset.
-static WEPosition NotePosition(NSArray<WEParagraph *> *paragraphs, NSUInteger index) {
+/// A character of that joined text as a paragraph and offset.
+static WEPosition StoryPosition(NSArray<WEParagraph *> *paragraphs, NSUInteger index) {
     NSUInteger block = 0;
     while (block + 1 < paragraphs.count && index > paragraphs[block].text.length) {
         index -= paragraphs[block].text.length + 1;
@@ -652,12 +648,10 @@ static WEPosition NotePosition(NSArray<WEParagraph *> *paragraphs, NSUInteger in
     return WEAt(block, MIN(index, paragraphs[block].text.length));
 }
 
-- (NSString *)changeNoteTo:(NSString *)text {
-    if (!_noteId || !_noteEditable)
-        return @"This note cannot be changed here.";
-    NSString *was = _noteText;
-    if ([text isEqualToString:was])
-        return nil;
+/// The paragraphs after their joined text `was` became `text`, edited with the same editor as the
+/// body, so untouched runs, atoms and markers stay. nil, and why, when it cannot be done.
+static NSArray<WEParagraph *> *Edited(NSArray<WEParagraph *> *paragraphs, NSString *was,
+                                      NSString *text, NSString **why) {
     NSUInteger head = 0, tail = 0;
     while (head < was.length && head < text.length &&
            [was characterAtIndex:head] == [text characterAtIndex:head])
@@ -670,26 +664,68 @@ static WEPosition NotePosition(NSArray<WEParagraph *> *paragraphs, NSUInteger in
     NSString *came = [text substringWithRange:NSMakeRange(head, text.length - head - tail)];
     NSString *atom = [NSString stringWithFormat:@"%C", (unichar)0xFFFC];
     if ([[was substringWithRange:gone] rangeOfString:atom].location != NSNotFound ||
-        [came rangeOfString:atom].location != NSNotFound)
-        return @"The note's number and pictures cannot be removed or added here.";
-    WEEditor *editor = [[WEEditor alloc] initWithParagraphs:_noteParagraphs];
-    WEPosition from = NotePosition(_noteParagraphs, gone.location);
-    WEPosition to = NotePosition(_noteParagraphs, NSMaxRange(gone));
-    NSString *why = [editor refusalFrom:from to:to];
-    if (why)
-        return why;
-    if (![editor replaceFrom:from to:to with:came typing:NO])
-        return @"The note could not be changed.";
-    NSString *part = [_document partOfType:WENotesPartType(_noteKind)];
-    NSData *data = [[self notesOfKind:_noteKind] dataWithNote:_noteId paragraphs:editor.paragraphs];
-    if (!part || !data)
-        return @"The note could not be changed.";
+        [came rangeOfString:atom].location != NSNotFound) {
+        *why = @"Numbers, fields and pictures cannot be removed or added here.";
+        return nil;
+    }
+    WEEditor *editor = [[WEEditor alloc] initWithParagraphs:paragraphs];
+    WEPosition from = StoryPosition(paragraphs, gone.location);
+    WEPosition to = StoryPosition(paragraphs, NSMaxRange(gone));
+    *why = [editor refusalFrom:from to:to];
+    if (*why)
+        return nil;
+    if (![editor replaceFrom:from to:to with:came typing:NO]) {
+        *why = @"The change could not be made.";
+        return nil;
+    }
+    return [editor.paragraphs copy];
+}
+
+/// A changed part goes where a save and the recovery find it, and the document reads it again.
+- (void)changePart:(NSString *)part to:(NSData *)data {
     [_parts setData:data ofPart:part];
     [_document useParts:_parts.changed];
-    _noteParagraphs = [editor.paragraphs copy];
-    _noteText = [text copy];
     _noteEdits++;
     [self changed];
+}
+
+- (NSAttributedString *)noteAt:(NSUInteger)index title:(NSString **)title {
+    NSData *atom = [self atomBytesAt:index];
+    WENoteKind kind = WENoteFootnote;
+    NSString *identifier = nil;
+    if (!atom || !WENoteReference(atom, &kind, &identifier))
+        return nil;
+    WENote *note = [[self notesOfKind:kind] noteWithIdentifier:identifier];
+    if (!note)
+        return nil;
+    BOOL plain = NO;
+    NSAttributedString *text = [self textOfParagraphs:note.paragraphs plain:&plain];
+    _noteEditable = plain && [note isNormal];
+    _noteKind = kind;
+    _noteId = identifier;
+    _noteText = note.text;
+    _noteParagraphs = note.paragraphs;
+    if (title)
+        *title = kind == WENoteEndnote ? @"Endnote" : @"Footnote";
+    return text;
+}
+
+- (NSString *)changeNoteTo:(NSString *)text {
+    if (!_noteId || !_noteEditable)
+        return @"This note cannot be changed here.";
+    if ([text isEqualToString:_noteText])
+        return nil;
+    NSString *why = nil;
+    NSArray *paragraphs = Edited(_noteParagraphs, _noteText, text, &why);
+    if (!paragraphs)
+        return why;
+    NSString *part = [_document partOfType:WENotesPartType(_noteKind)];
+    NSData *data = [[self notesOfKind:_noteKind] dataWithNote:_noteId paragraphs:paragraphs];
+    if (!part || !data)
+        return @"The note could not be changed.";
+    _noteParagraphs = paragraphs;
+    _noteText = [text copy];
+    [self changePart:part to:data];
     return nil;
 }
 
@@ -717,6 +753,49 @@ static WEPosition NotePosition(NSArray<WEParagraph *> *paragraphs, NSUInteger in
     [self format:^(WEPosition from, WEPosition to) {
         return [self->_editor insertAtom:reference at:from];
     }];
+}
+
+- (NSArray<WEHeaderFooterReference *> *)headersAndFooters {
+    return WEHeaderFooterReferences(_editor.paragraphs);
+}
+
+- (WEHeaderFooter *)partOfReference:(WEHeaderFooterReference *)reference name:(NSString **)name {
+    NSString *part = [_document partOfRelationship:reference.relationship];
+    if (name)
+        *name = part;
+    return part ? [WEHeaderFooter headerFooterWithData:[_document dataOfPart:part]] : nil;
+}
+
+- (NSAttributedString *)textOfHeaderFooter:(WEHeaderFooterReference *)reference
+                                     plain:(BOOL *)plain {
+    WEHeaderFooter *part = [self partOfReference:reference name:NULL];
+    if (!part) {
+        if (plain)
+            *plain = NO;
+        return nil;
+    }
+    return [self textOfParagraphs:part.paragraphs plain:plain];
+}
+
+- (NSString *)changeHeaderFooter:(WEHeaderFooterReference *)reference to:(NSString *)text {
+    NSString *name = nil;
+    WEHeaderFooter *part = [self partOfReference:reference name:&name];
+    BOOL plain = NO;
+    if (part)
+        [self textOfParagraphs:part.paragraphs plain:&plain];
+    if (!part || !plain)
+        return @"This cannot be changed here.";
+    if ([text isEqualToString:[part text]])
+        return nil;
+    NSString *why = nil;
+    NSArray *paragraphs = Edited(part.paragraphs, [part text], text, &why);
+    if (!paragraphs)
+        return why;
+    NSData *data = [part dataWithParagraphs:paragraphs];
+    if (!data)
+        return @"This could not be changed.";
+    [self changePart:name to:data];
+    return nil;
 }
 
 #pragma mark - Copy and paste

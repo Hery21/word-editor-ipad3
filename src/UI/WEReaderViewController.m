@@ -2,6 +2,7 @@
 #import "WEType.h"
 #import "WETheme.h"
 #import "WENoteViewController.h"
+#import "WEHeadersViewController.h"
 
 #import "WEEditSession.h"
 #import "WEFindBar.h"
@@ -403,7 +404,12 @@ _textView.editable = YES;
                                             handler:^(UIAlertAction *action) {
                                                 [weakSelf showVersions];
                                             }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:@"Send to PC"
+[sheet addAction:[UIAlertAction actionWithTitle:@"Headers and footers"
+                                          style:UIAlertActionStyleDefault
+                                        handler:^(UIAlertAction *action) {
+                                            [weakSelf showHeadersFrom:button];
+                                        }]];
+[sheet addAction:[UIAlertAction actionWithTitle:@"Send to PC"
                                               style:UIAlertActionStyleDefault
                                             handler:^(UIAlertAction *action) {
                                                 [weakSelf sendToPC];
@@ -604,6 +610,16 @@ _textView.editable = YES;
     list.modalPresentationStyle = UIModalPresentationPopover;
     list.popoverPresentationController.barButtonItem = button;
     [self presentViewController:list animated:YES completion:nil];
+}
+
+/// Headers and footers to read (D25); editing them is from the formatting bar.
+- (void)showHeadersFrom:(UIBarButtonItem *)button {
+    if (_session)
+        [self presentViewController:[WEHeadersViewController popUpWithSession:_session
+                                                                     editable:NO
+                                                                         from:button]
+                           animated:YES
+                         completion:nil];
 }
 
 #pragma mark - Footnotes and endnotes

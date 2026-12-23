@@ -1,6 +1,7 @@
 #import "WEFormatting.h"
 #import "WEType.h"
 #import "WETheme.h"
+#import "WEHeadersViewController.h"
 
 static const CGFloat kBarHeight = 44;
 
@@ -54,7 +55,8 @@ typedef void (^WEChoice)(void);
     x = [self add:@"Align" to:bar at:x action:@selector(align:)];
     x = [self add:@"List" to:bar at:x action:@selector(lists:)];
     x = [self add:@"Spacing" to:bar at:x action:@selector(spacing:)];
-    x = [self add:@"Insert" to:bar at:x action:@selector(insert:)];
+x = [self add:@"Insert" to:bar at:x action:@selector(insert:)];
+x = [self add:@"Headers" to:bar at:x action:@selector(headers:)];
     x = [self add:@"Clear" to:bar at:x action:@selector(clear)];
     bar.contentSize = CGSizeMake(x + 4, kBarHeight);
     _bar = bar;
@@ -339,6 +341,17 @@ if (_session.selectionHasLink) {
         }
     }
     [self choose:names does:choices from:button];
+}
+
+/// Headers and footers, to edit (D25).
+- (void)headers:(UIView *)button {
+    WEEditSession *session = _session;
+    if (session)
+        [_presenter presentViewController:[WEHeadersViewController popUpWithSession:session
+                                                                           editable:YES
+                                                                               from:button]
+                                 animated:YES
+                               completion:nil];
 }
 
 - (void)askForLink {

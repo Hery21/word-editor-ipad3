@@ -4,7 +4,7 @@
 
 #import "WEDocumentStore.h"
 #import "WEFormat.h"
-#import "WENotes.h"
+#import "WEHeaderFooter.h"
 #import "WETextBuilder.h"
 #import "WETextView.h"
 
@@ -90,6 +90,17 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable NSString *)changeNoteTo:(NSString *)text;
 /// A new, empty note of this kind, with its mark at the cursor.
 - (void)insertNote:(WENoteKind)kind;
+
+#pragma mark - Headers and footers (D25)
+
+/// Those the sections name, in order.
+- (NSArray<WEHeaderFooterReference *> *)headersAndFooters;
+/// One as text to show; `*plain` says whether changeHeaderFooter:to: can work an edit out.
+- (nullable NSAttributedString *)textOfHeaderFooter:(WEHeaderFooterReference *)reference
+                                              plain:(nullable BOOL *)plain;
+/// Gives it this text. Returns why not, or nil. Not part of Undo; saved like a note.
+- (nullable NSString *)changeHeaderFooter:(WEHeaderFooterReference *)reference
+                                       to:(NSString *)text;
 
 /// Saves a copy to `path` and returns why it failed, or nil.
 - (nullable NSString *)saveCopyTo:(NSString *)path;
