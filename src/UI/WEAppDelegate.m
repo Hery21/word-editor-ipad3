@@ -1,6 +1,7 @@
 #import "WEAppDelegate.h"
 #import "WEDocumentsViewController.h"
 #import "WEMemoryLog.h"
+#import "WETheme.h"
 #ifdef DEVICE_TESTS
 #import "RDTest.h"
 #endif
@@ -11,7 +12,8 @@
 
 - (BOOL)application:(UIApplication *)application
     didFinishLaunchingWithOptions:(NSDictionary *)options {
-    self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
+[WETheme applyToApp];
+self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
 #ifdef DEVICE_TESTS
     self.window.rootViewController = [self testReport];
 #else

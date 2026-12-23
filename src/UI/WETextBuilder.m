@@ -1,5 +1,6 @@
 #import "WETextBuilder.h"
 #import "WEListLabels.h"
+#import "WETheme.h"
 
 #import <ImageIO/ImageIO.h>
 
@@ -71,10 +72,12 @@ static NSDictionary *MakeAttributes(WELook *look) {
         size *= 0.65;
     }
     attributes[NSFontAttributeName] = FontFor(look.font, size, look.bold, look.italic);
-    UIColor *color = ColorFromHex(look.color);
+    // Dark theme: the document's colours made readable, and text with none gets the page's.
+    UIColor *color = [WETheme readable:ColorFromHex(look.color)]
+                         ?: ([WETheme isDark] ? [WETheme textColor] : nil);
     if (color)
         attributes[NSForegroundColorAttributeName] = color;
-    UIColor *highlight = HighlightColor(look.highlight);
+    UIColor *highlight = [WETheme highlight:HighlightColor(look.highlight)];
     if (highlight)
         attributes[NSBackgroundColorAttributeName] = highlight;
     if (look.underline)
@@ -150,7 +153,10 @@ static NSAttributedString *Attachment(UIImage *image, CGSize size) {
 static NSAttributedString *RowOfTable(NSArray<NSString *> *cells, CGFloat width) {
     if (!cells.count)
         return [[NSAttributedString alloc] init];
-    NSDictionary *attributes = @{NSFontAttributeName : FontFor(nil, 13, NO, NO)};
+NSDictionary *attributes = @{
+    NSFontAttributeName : FontFor(nil, 13, NO, NO),
+    NSForegroundColorAttributeName : [WETheme textColor]
+};
     CGFloat cell = floor(width / cells.count), height = 24;
     for (NSString *text in cells) {
         CGRect box = [text boundingRectWithSize:CGSizeMake(MAX(10, cell - 8), 2000)
@@ -161,9 +167,9 @@ static NSAttributedString *RowOfTable(NSArray<NSString *> *cells, CGFloat width)
     }
     CGSize size = CGSizeMake(cell * cells.count, height);
     UIGraphicsBeginImageContextWithOptions(size, YES, 0);
-    [[UIColor whiteColor] setFill];
+    [[WETheme pageColor] setFill];
     UIRectFill(CGRectMake(0, 0, size.width, size.height));
-    [[UIColor lightGrayColor] setStroke];
+    [[WETheme gridColor] setStroke];
     for (NSUInteger i = 0; i < cells.count; i++) {
         CGRect frame = CGRectMake(i * cell, 0, cell, height);
         UIRectFrame(frame);
@@ -177,8 +183,8 @@ static NSAttributedString *RowOfTable(NSArray<NSString *> *cells, CGFloat width)
 static NSDictionary *NoteAttributes(void) {
     return @{
         NSFontAttributeName : FontFor(nil, 14, NO, NO),
-        NSForegroundColorAttributeName : [UIColor grayColor],
-        NSBackgroundColorAttributeName : [UIColor colorWithWhite:0.93 alpha:1]
+        NSForegroundColorAttributeName : [WETheme noteTextColor],
+        NSBackgroundColorAttributeName : [WETheme noteBackgroundColor]
     };
 }
 
@@ -320,7 +326,7 @@ static NSString *Visible(NSString *label) {
     *decoration = out.length;
     if (p.lock) {
         NSMutableDictionary *grey = [mark mutableCopy];
-        grey[NSBackgroundColorAttributeName] = [UIColor colorWithWhite:0.93 alpha:1];
+        grey[NSBackgroundColorAttributeName] = [WETheme noteBackgroundColor];
         [out appendAttributedString:[[NSAttributedString alloc] initWithString:p.text
                                                                     attributes:grey]];
     } else {
@@ -335,7 +341,7 @@ static NSString *Visible(NSString *label) {
                 if (url)
                     changed[NSLinkAttributeName] = url;
                 if (look.hidden)
-                    changed[NSForegroundColorAttributeName] = [UIColor lightGrayColor];
+                    changed[NSForegroundColorAttributeName] = [WETheme hiddenTextColor];
                 attributes = changed;
             }
             NSUInteger end = at + run.length;

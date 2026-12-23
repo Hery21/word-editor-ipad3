@@ -1,5 +1,6 @@
 #import "WEVersionsViewController.h"
 #import "WEType.h"
+#import "WETheme.h"
 
 @implementation WEVersionsViewController {
     WEDocumentStore *_store;
@@ -43,6 +44,7 @@
             ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
                                       reuseIdentifier:@"version"];
     cell.textLabel.font = WEListFont();
+    cell.textLabel.textColor = [WETheme textColor];
     cell.textLabel.text = [self nameOf:_versions[path.row]];
     return cell;
 }

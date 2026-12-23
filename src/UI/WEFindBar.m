@@ -1,5 +1,6 @@
 #import "WEFindBar.h"
 #import "WEType.h"
+#import "WETheme.h"
 
 static const CGFloat kButtons = 280; // the count and the three buttons
 static const CGFloat kRow = 44;
@@ -18,19 +19,22 @@ static const CGFloat kRow = 44;
     self = [super initWithFrame:frame];
     if (!self)
         return nil;
-    self.backgroundColor = [UIColor colorWithWhite:0.94 alpha:1];
+    self.backgroundColor = [WETheme barColor];
     CGFloat width = frame.size.width, height = kRow;
     self.clipsToBounds = YES;
     _field = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, width - kButtons, height)];
     _field.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     _field.searchBarStyle = UISearchBarStyleMinimal;
     _field.placeholder = @"Find";
-    _field.delegate = self;
+_field.delegate = self;
+_field.keyboardAppearance = [WETheme keyboard];
+if ([WETheme isDark])
+    _field.barStyle = UIBarStyleBlack;
     [self addSubview:_field];
     _count = [[UILabel alloc] initWithFrame:CGRectMake(width - kButtons, 0, 100, height)];
     _count.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
     _count.textAlignment = NSTextAlignmentCenter;
-    _count.textColor = [UIColor darkGrayColor];
+    _count.textColor = [WETheme secondaryTextColor];
     _count.font = WEBarSmallFont();
     [self addSubview:_count];
     [self addButton:@"\u25B2" at:width - 180 width:50 action:@selector(previous)];
@@ -42,7 +46,8 @@ static const CGFloat kRow = 44;
     _replacement = [[UITextField alloc] initWithFrame:CGRectMake(10, 7, width - kButtons - 10, 30)];
     _replacement.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     _replacement.borderStyle = UITextBorderStyleRoundedRect;
-    _replacement.placeholder = @"Replace with";
+_replacement.placeholder = @"Replace with";
+_replacement.keyboardAppearance = [WETheme keyboard];
     [_replaceRow addSubview:_replacement];
     [self addSubview:_replaceRow];
     [_replaceRow addSubview:[self buttonNamed:@"Replace"

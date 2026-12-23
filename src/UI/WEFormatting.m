@@ -1,5 +1,6 @@
 #import "WEFormatting.h"
 #import "WEType.h"
+#import "WETheme.h"
 
 static const CGFloat kBarHeight = 44;
 
@@ -36,7 +37,7 @@ typedef void (^WEChoice)(void);
     _session = session;
     _presenter = presenter;
     UIScrollView *bar = [[UIScrollView alloc] initWithFrame:CGRectMake(0, 0, width, kBarHeight)];
-    bar.backgroundColor = [UIColor colorWithWhite:0.94 alpha:1];
+    bar.backgroundColor = [WETheme barColor];
     bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     bar.showsHorizontalScrollIndicator = NO;
     CGFloat x = 4;

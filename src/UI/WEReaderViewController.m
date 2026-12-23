@@ -1,5 +1,6 @@
 #import "WEReaderViewController.h"
 #import "WEType.h"
+#import "WETheme.h"
 
 #import "WEEditSession.h"
 #import "WEFindBar.h"
@@ -33,6 +34,7 @@ static const NSUInteger kLayoutSlice = 1500;
                                       reuseIdentifier:@"heading"];
     WEHeading *heading = self.headings[path.row];
     cell.textLabel.font = WEListFont();
+    cell.textLabel.textColor = [WETheme textColor];
     cell.textLabel.text = heading.title;
     cell.indentationLevel = heading.level;
     return cell;
@@ -83,12 +85,17 @@ static const NSUInteger kLayoutSlice = 1500;
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.view.backgroundColor = [UIColor whiteColor];
+    self.view.backgroundColor = [WETheme pageColor];
     self.navigationController.navigationBar.translucent = NO;
 
     _textView = [[WETextView alloc] initWithFrame:self.view.bounds];
     _textView.editable = NO;
-    _textView.textContainerInset = UIEdgeInsetsMake(24, kMargin, 24, kMargin);
+_textView.backgroundColor = [WETheme pageColor];
+_textView.textColor = [WETheme textColor];
+_textView.keyboardAppearance = [WETheme keyboard];
+_textView.indicatorStyle =
+    [WETheme isDark] ? UIScrollViewIndicatorStyleWhite : UIScrollViewIndicatorStyleDefault;
+_textView.textContainerInset = UIEdgeInsetsMake(24, kMargin, 24, kMargin);
     _textView.layoutManager.allowsNonContiguousLayout = YES; // D18
     _textView.text = @"Opening...";
     [self.view addSubview:_textView];

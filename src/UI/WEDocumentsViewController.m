@@ -1,5 +1,6 @@
 #import "WEDocumentsViewController.h"
 #import "WEType.h"
+#import "WETheme.h"
 
 #import "WEParts.h"
 #import "WEReaderViewController.h"
@@ -38,10 +39,32 @@ static NSString *const kInbox = @"/var/mobile/Media/WordEditor/Inbox";
                                              selector:@selector(reloadData)
                                                  name:UIContentSizeCategoryDidChangeNotification
                                                object:nil];
+    self.tableView.backgroundColor = [WETheme pageColor];
+    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@""
+                                                                         style:UIBarButtonItemStylePlain
+                                                                        target:self
+                                                                        action:@selector(toggleTheme)];
+    [self nameThemeButton];
     self.navigationItem.rightBarButtonItem =
         [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd
                                                       target:self
                                                       action:@selector(makeNew)];
+}
+
+/// The button says what tapping it does.
+- (void)nameThemeButton {
+    BOOL dark = [WETheme isDark];
+    UIBarButtonItem *button = self.navigationItem.leftBarButtonItem;
+    button.title = dark ? @"Light" : @"Dark";
+    button.accessibilityLabel = dark ? @"Use the light theme" : @"Use the dark theme";
+}
+
+/// Light or dark (D23). Documents opened from now on take the new look.
+- (void)toggleTheme {
+    [WETheme setDark:![WETheme isDark]];
+    [self nameThemeButton];
+    self.tableView.backgroundColor = [WETheme pageColor];
+    [self.tableView reloadData];
 }
 
 /// A new, empty document (PLAN.md task 5.8).
@@ -126,6 +149,9 @@ static NSString *const kInbox = @"/var/mobile/Media/WordEditor/Inbox";
     WEStoredDocument *document = _documents[path.row];
     cell.textLabel.font = WEListFont();
     cell.detailTextLabel.font = WEListDetailFont();
+    cell.backgroundColor = [WETheme pageColor];
+    cell.textLabel.textColor = [WETheme textColor];
+    cell.detailTextLabel.textColor = [WETheme secondaryTextColor];
     cell.textLabel.text = document.title;
     cell.detailTextLabel.text = [NSDateFormatter localizedStringFromDate:document.date
                                                                dateStyle:NSDateFormatterMediumStyle
