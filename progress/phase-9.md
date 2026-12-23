@@ -11,7 +11,7 @@ Planned Dec 23 2026 (PLAN.md D22 to D28), on branch `wip/phase-9`. Dark theme wr
 In this order, smallest and safest first. Each one's code is asked for when it starts.
 
 - [~] **9.1** Dark theme, screens and document (D23). *Written on Windows; not built on Linux, not seen on the iPad*
-- [ ] **9.2** Footnotes: read and edit in a panel, insert (D24)
+- [~] **9.2** Footnotes and endnotes: read and edit in a panel, insert (D24). *Core written (WENotes, 8 tests); the panel is next. Not built on Linux*
 - [ ] **9.3** Headers and footers: edit the text of every variant (D25)
 - [ ] **9.4** Comments: side panel; add, reply, edit, delete own; author name (D26)
 - [ ] **9.5** Tracked changes: show, accept, reject, one or all (D27)
@@ -28,5 +28,7 @@ None yet.
 ## Log
 
 Newest first.
+
+- **Dec 23 2026:** 9.2 Core: `WENotes` reads a footnotes or endnotes part into paragraphs and writes it back with only the changed note's bytes new (block by block when the count stays, so gaps are kept); adds a note numbered one past the highest; finds the note a reference atom points to. `WEParts` can add an empty notes part (with the separators, content type and relationship); `WEDocument` finds a part by relationship type. Endnotes are included (owner's default). Written on Windows; **not yet built or checked on Linux**.
 
 - **Dec 23 2026:** Planned with the owner: read aloud dropped, the rest on defaults; the dark theme covers the document too. 9.1 written: `WETheme`, used by the text builder, reader, documents, versions, headings, both bars and the keyboards. Written on Windows; **not yet built or checked on Linux**.

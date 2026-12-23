@@ -152,3 +152,16 @@ Read through, most important first:
 - [ ] Every remaining fixed colour in `src/UI` (`grep -rn "Color\]\|colorWithWhite" src/UI`) is either intended in both themes (the orange find highlight) or now comes from `WETheme`
 
 Only on the iPad (owner): the "Dark theme" section of `docs/device-checklist.md`. Known and accepted: action sheets and alerts stay light (iOS 9), and the arrow of the headings popover stays white.
+## Plan 12: Phase 9.2 Core, footnotes and endnotes (D24). Branch wip/phase-9. Written Dec 23 2026 on Windows, not built
+
+Automated, on Linux:
+- [ ] `make check` passes. New: `src/Core/WENotes.{h,m}`, `tests/core/WENotesTests.m` (8 tests, all named `notes...`). Changed: `WEDocument.{h,m}`, `WEParts.{h,m}`
+- [ ] Core rules (PLAN.md section 11) in `WENotes.m` and the new `WEParts.m` code: no blocks, literals or subscripts; ARC, no release calls. The test file is manual like the others
+- [ ] Assumptions to confirm, fixing the code if wrong: `WEElement` child ranges are byte offsets into the whole data (as `WETableRows` uses them); `splitAtIndex:` keeps the start in the receiver and returns the rest
+- [ ] `make wecheck` on `samples/` files that have footnotes: open and save unchanged still gives identical parts
+
+Read through:
+- [ ] `dataWithNote:paragraphs:` never touches a separator note, and with the same paragraphs returns the very same bytes
+- [ ] `addNotesPart:` adds no second relationship when the document already has a notes part
+
+Real Word (owner, later, with the panel): a document saved with an edited footnote, and one with a new notes part, open with no repair message. Word normally also lists the separators in `settings.xml` (`w:footnotePr`); we do not, which LibreOffice accepts. If Word complains, that is the first suspect.
