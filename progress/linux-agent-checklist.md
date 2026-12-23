@@ -190,3 +190,17 @@ Read through:
 - [ ] `changeHeaderFooter:to:` writes only through `WEHeaderFooter dataWithParagraphs:`, and refuses when the part is not plain
 
 On the iPad and in real Word (owner): the "Headers and footers" section of `docs/device-checklist.md`.
+## Plan 15: Phase 9.4 Core, comments (D26). Branch wip/phase-9. Written Dec 23 2026 on Windows, not built
+
+Automated, on Linux:
+- [ ] `make check` passes. New: `src/Core/WEComments.{h,m}`, `src/Core/WEEditor+Comments.{h,m}`, `tests/core/WECommentsTests.m` (6 tests, `comments...`). Changed: `WEParts.{h,m}`. No UI change
+- [ ] The `+` in `WEEditor+Comments.m` is fine for both Makefiles' wildcards and for `clang-format`
+- [ ] `WEEditor+Comments.m` calls the editor's `change:at:caret:joining:` through its own category declaration, as `WEFormat.m` does. Check the signature still matches `WEEditor.m`
+- [ ] Assumptions to confirm: `WEParagraph insertAtom:atIndex:` puts the atom's character in the run around it (the test then sets `inRun`); `deleteRange:` of that one character leaves the paragraph as before
+- [ ] `NSDateFormatter` with `en_US_POSIX` and GMT gives `2026-12-23T04:00:00Z` under GNUstep as on the iPad
+
+Read through:
+- [ ] `unmarkComment:caret:` matches only comment markers and references by id (`WECommentIdOf`), never bookmarks, which also have a `w:id`
+- [ ] `addCommentsPart` adds no second relationship when the document already has comments
+
+Real Word, later with the panel: a comment added here opens with no repair message. Word normally also writes `commentsExtended.xml` and `commentsIds.xml`; we do not, which older Word and LibreOffice accept.

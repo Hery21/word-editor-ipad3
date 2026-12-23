@@ -13,7 +13,7 @@ In this order, smallest and safest first. Each one's code is asked for when it s
 - [~] **9.1** Dark theme, screens and document (D23). *Written on Windows; not built on Linux, not seen on the iPad*
 - [~] **9.2** Footnotes and endnotes: read and edit in a panel, insert (D24). *Core and pop-up written; not built on Linux, not seen on the iPad, not opened in real Word*
 - [~] **9.3** Headers and footers: edit the text of every variant (D25). *Core (3 tests) and list written; not built on Linux, not seen on the iPad, not opened in real Word*
-- [ ] **9.4** Comments: side panel; add, reply, edit, delete own; author name (D26)
+- [~] **9.4** Comments: side panel; add, reply, edit, delete own; author name (D26). *Core written (6 tests); replies and the panel wait for the owner's answer and for the Linux build*
 - [ ] **9.5** Tracked changes: show, accept, reject, one or all (D27)
 - [ ] **9.6** `.odt` and `.rtf` converted to `.docx` on import (D28)
 
@@ -28,6 +28,8 @@ None yet.
 ## Log
 
 Newest first.
+
+- **Dec 23 2026:** 9.4 Core only, kept small on purpose while plans 08 to 14 wait for Linux: `WEComments` reads comments.xml (author, initials, date, paragraphs) and writes it back with one comment changed, added (numbered one past the highest, dated in UTC) or removed; `WEEditor+Comments` marks text as commented (start and end markers, and Word's reference inside a run) and takes a comment's marks out again, each one Undo step; `WEParts` adds an empty comments part. Replies not yet: how to write them is an open question. Written on Windows; **not yet built or checked on Linux**.
 
 - **Dec 23 2026:** 9.3: `WEHeaderFooter` finds the headers and footers each section names and edits one part with only the changed blocks new; the splicing is now shared with `WENotes` (`WEBlocksReplaced`). The session's note editing became shared code for notes, headers and footers. **Headers and footers** is in the share menu (to read) and on the formatting bar as **Headers** (to edit); each opens in the footnote pop-up. Page numbers and other fields show as sealed marks and cannot be removed there. Not part of Undo. Written on Windows; **not yet built or checked on Linux**.
 
