@@ -1,5 +1,6 @@
 #import "WEAppDelegate.h"
 #import "WEDocumentsViewController.h"
+#import "WEMemoryLog.h"
 #ifdef DEVICE_TESTS
 #import "RDTest.h"
 #endif
@@ -20,6 +21,7 @@
         [[WEDocumentsViewController alloc] initWithStore:[WEDocumentStore storeAtPath:documents]];
     self.window.rootViewController =
         [[UINavigationController alloc] initWithRootViewController:_documents];
+    [WEMemoryLog start];
 #endif
     [self.window makeKeyAndVisible];
     return YES;
