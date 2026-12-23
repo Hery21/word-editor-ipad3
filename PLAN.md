@@ -141,6 +141,7 @@ Change one only with a new entry that says why.
 | D30 | An imported `.odt` or `.rtf` keeps its original: stored unchanged in the document's folder as `source.odt` or `source.rtf`, and removed with the document. The new `.docx` is its `original.docx`, so Versions still works. Changes D28 | Asked by the owner (Dec 23 2026). The app keeps documents in its own folders (6.6), so "beside" means in the same folder there |
 | D31 | After every conversion a warning says the file is a converted copy, that the original is kept, and counts what was not brought over and what was simplified, by kind. A file that cannot be converted is refused with a message and nothing is stored | Asked by the owner (Dec 23 2026). Always shown, so a converted copy is never mistaken for the original |
 | D32 | RTF is read by our own scanner in plain C (`WERTFScan`), not by Apple's RTF reader. Lists keep their bullet or number as text. Code pages 874 and 1250 to 1258 and Unicode are read; the old East Asian code pages are not (most files also hold the Unicode) and are reported | The PC tests can then run it (D5). RTF lists are hard to map back to real lists; text keeps their look |
+| D33 | Files over 20 MB are not converted; the refusal says so | The reader and writer hold the file, what was read and the new .docx at once, on an iPad 3 with 1 GB. Not measured: change it after the owner tries a large file |
 
 ---
 

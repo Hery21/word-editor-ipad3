@@ -15,7 +15,7 @@ In this order, smallest and safest first. Each one's code is asked for when it s
 - [~] **9.3** Headers and footers: edit the text of every variant (D25). *Core (3 tests) and list written; not built on Linux, not seen on the iPad, not opened in real Word*
 - [~] **9.4** Comments: add, reply, edit, delete own; author name (D26, D29). *Core (8 tests) and list written; not built on Linux, not seen on the iPad, not opened in real Word*
 - [ ] **9.5** Tracked changes: show, accept, reject, one or all (D27)
-- [~] **9.6** `.odt` and `.rtf` converted to `.docx` on import (D28, D30 to D32). *RTF and .odt readers and the .docx writer written in Core (16 tests); the import screens (plan 19) next; not built on Linux*
+- [~] **9.6** `.odt` and `.rtf` converted to `.docx` on import (D28, D30 to D33). *Written: readers, writer, store and screens (21 tests); not built on Linux, not seen on the iPad, not opened in real Word*
 
 Dropped: read aloud (owner, Dec 23 2026).
 
@@ -28,6 +28,8 @@ None yet.
 ## Log
 
 Newest first.
+
+- **Dec 23 2026:** 9.6 part 3. An .odt or .rtf from the Inbox or "Open in" is read at once, converted on a background queue (one at a time; the title says "Converting ...") and stored with its original as `source.odt` or `source.rtf` (D30). The converted .docx must open for editing before it is kept. After each conversion a warning says it is a new copy, that the original is kept, and what was left out or simplified, with **Open** and **Not now** (D31). Refused files are renamed "….refused" in the Inbox, as .docx ones are. Alerts now wait their turn, so several files arriving together do not lose messages. Files over 20 MB are refused (D33). Known: the kept original cannot yet be sent back out of the app. Written on Windows; **not yet built or checked on Linux**.
 
 - **Dec 23 2026:** 9.6 part 2, Core only. `WEODTScan` reads content.xml and styles.xml in plain C through `WEXMLScanner`: styles with their parents (automatic and common, and the default paragraph style), real bulleted and numbered lists that restart or continue as the file says, tables with column widths (merged cells split, inner tables flattened), footnotes, endnotes, comments on a range or a point, links, pictures in frames, the first page style's header and footer, and fields, indexes and tracked changes as their text. `WEODTReader` opens the zip, refuses password-protected and non-text files, and fetches PNG and JPEG pictures. The writer now writes comments, and leaves pictures and links out of notes and comments, whose parts have relationships of their own (a fault in plan 17). The scanner was compiled and run in Copilot's sandbox with gcc (the 5 fixtures, 20,000 fuzzed files and deep nesting under AddressSanitizer); the Objective-C was **not compiled anywhere yet**.
 

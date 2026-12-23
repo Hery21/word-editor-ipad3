@@ -119,3 +119,11 @@ The files are on the Linux PC in `samples/check-in-word/` (private). Each should
 - [ ] features.docx
 - [ ] broken-buddha.same.docx, .edited.docx, .rewritten.docx, .operations.docx
 - [ ] A document written only on the iPad
+## Importing .odt and .rtf (Phase 9.6)
+
+- [ ] Send an .odt and an .rtf with push-doc.sh: the title says "Converting ...", then a warning for each, one after the other
+- [ ] The warning names the new .docx, says the original is kept, and lists what was left out; **Open** opens the document
+- [ ] "Open in Word Editor" from Files or Mail offers this app for .odt and .rtf
+- [ ] Lists, tables, notes, comments and pictures look right; the converted file opens in real Word with no repair message
+- [ ] A damaged or password-protected file is refused with a reason and is renamed "….refused" in the Inbox
+- [ ] A large file (10 to 20 MB) converts without the app being closed

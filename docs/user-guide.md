@@ -36,3 +36,10 @@ Headers, footers, footnote text and comments are not shown, and are kept.
 - **The app closes at once:** the iPad was restarted. Run Carbon again.
 - **"Read only":** the line under the title says why, for example the document is protected or signed.
 - **A file is refused:** it is damaged, password protected, or an old `.doc`. Nothing was changed.
+## Opening .odt and .rtf files
+
+Word Editor edits .docx. An .odt (LibreOffice) or .rtf file is converted to a new .docx when it arrives, from the Inbox or with "Open in". The title shows "Converting ..." while it works.
+
+Afterwards a message says that you are editing a new copy, that the original file is kept with it unchanged, and what could not be brought over (text boxes, shapes, charts) or was simplified (merged table cells, fields shown as their text). Choose **Open** to read it now.
+
+Files over 20 MB, damaged files and files with a password are not converted; the message says why.

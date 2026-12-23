@@ -247,3 +247,18 @@ By hand, on Linux:
 - [ ] The same with an .odt that Word saved: Word writes the same prefixes (office:, text:, style:), which the scanner expects
 
 Real Word, later with plan 19: a converted file with comments and notes opens with no repair message.
+## Plan 19: Phase 9.6 part 3, importing .odt and .rtf (D30, D31, D33). Branch wip/phase-9. Written Dec 23 2026 on Windows, not built
+
+Nothing in this plan was compiled.
+
+Automated, on Linux:
+- [ ] `make check` passes. New: `src/Core/WEConvert.{h,m}`, `tests/core/WEConvertTests.m` (5 tests, `convert...`). Changed: `WEDocumentStore.{h,m}`, `src/UI/WEDocumentsViewController.m`, `Resources/Info.plist`
+- [ ] `plutil -lint Resources/Info.plist` (or `python3 -c "import plistlib; plistlib.load(open('Resources/Info.plist','rb'))"`)
+- [ ] The device build (`make`) compiles the screen changes: blocks and `dispatch_queue_t` ivars under ARC, `NSMutableSet<NSString *>` generics
+- [ ] `push-doc.sh` sends .odt and .rtf to the Inbox, not only .docx; change it if it filters
+
+Read through:
+- [ ] `convert:name:finished:` touches the store only on the main thread; the background block only calls `WEConvertToDocx`
+- [ ] `importFile:` reads the file before returning, because `WEAppDelegate` removes it right after
+
+On the iPad (also in `docs/device-checklist.md`): later, with the owner.
