@@ -9,10 +9,10 @@
 
 /// Keyed by the paragraph object itself, not by what it contains.
 static NSMapTable *NewTable(void) {
-    return [[[NSMapTable alloc]
+    return [[NSMapTable alloc]
         initWithKeyOptions:NSPointerFunctionsStrongMemory | NSPointerFunctionsObjectPointerPersonality
               valueOptions:NSPointerFunctionsStrongMemory
-                  capacity:0] autorelease];
+                  capacity:0];
 }
 
 @implementation WEListLabels
@@ -29,13 +29,7 @@ static NSMapTable *NewTable(void) {
     return self;
 }
 
-- (void)dealloc {
-    [_document release];
-    [_styles release];
-    [_numbering release];
-    [_lists release];
-    [super dealloc];
-}
+
 
 /// The styles or the lists were read again (a list was added, say): nothing kept still holds.
 - (void)forgetIfChanged {
