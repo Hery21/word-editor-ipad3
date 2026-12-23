@@ -52,6 +52,19 @@
 				<string>com.microsoft.word.openxmlformats.wordprocessingml.document</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>OpenDocument or RTF text</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>org.oasis-open.opendocument.text</string>
+				<string>public.rtf</string>
+			</array>
+		</dict>
 	</array>
 	<key>UTImportedTypeDeclarations</key>
 	<array>
@@ -72,6 +85,25 @@
 				</array>
 				<key>public.mime-type</key>
 				<string>application/vnd.openxmlformats-officedocument.wordprocessingml.document</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>org.oasis-open.opendocument.text</string>
+			<key>UTTypeDescription</key>
+			<string>OpenDocument text</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>odt</string>
+				</array>
+				<key>public.mime-type</key>
+				<string>application/vnd.oasis.opendocument.text</string>
 			</dict>
 		</dict>
 	</array>
