@@ -1,4 +1,5 @@
 #import "WETextBuilder.h"
+#import "WEListLabels.h"
 
 #import <ImageIO/ImageIO.h>
 
@@ -250,6 +251,7 @@ static NSString *Visible(NSString *label) {
     NSArray<NSString *> *_labels;
     NSMutableDictionary *_images;
     NSMapTable *_made;
+    WEListLabels *_lists;
 }
 
 - (instancetype)initWithDocument:(WEDocument *)document width:(CGFloat)width {
@@ -259,6 +261,7 @@ static NSString *Visible(NSString *label) {
         _width = width;
         _images = [NSMutableDictionary dictionary];
         _made = [NSMapTable strongToStrongObjectsMapTable];
+        _lists = [[WEListLabels alloc] initWithDocument:document];
     }
     return self;
 }
@@ -276,23 +279,11 @@ static NSString *Visible(NSString *label) {
 }
 
 - (NSArray<NSString *> *)labelsFor:(NSArray<WEParagraph *> *)paragraphs {
-    NSMutableArray *labels = [NSMutableArray arrayWithCapacity:paragraphs.count];
-    [_document.numbering restart];
-    for (WEParagraph *p in paragraphs) {
-        NSString *label = @"";
-        if (p.lock != WELockNotParagraph) {
-            WEParagraphLook *layout = [self layoutFor:p];
-            if (layout.numberingId > 0)
-                label = [_document.numbering nextLabelForList:layout.numberingId
-                                                        level:layout.numberingLevel];
-        }
-        [labels addObject:label];
-    }
-    return labels;
+    return [_lists labelsFor:paragraphs];
 }
 
 - (BOOL)isListParagraph:(WEParagraph *)p {
-    return p.lock != WELockNotParagraph && [self layoutFor:p].numberingId > 0;
+    return [_lists isListParagraph:p];
 }
 
 /// A table, or a content control or other wrapper: shown, never hidden, never edited.
