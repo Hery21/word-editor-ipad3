@@ -12,7 +12,7 @@ In this order, smallest and safest first. Each one's code is asked for when it s
 
 - [~] **9.1** Dark theme, screens and document (D23). *Written on Windows; not built on Linux, not seen on the iPad*
 - [~] **9.2** Footnotes and endnotes: read and edit in a panel, insert (D24). *Core and pop-up written; not built on Linux, not seen on the iPad, not opened in real Word*
-- [ ] **9.3** Headers and footers: edit the text of every variant (D25)
+- [~] **9.3** Headers and footers: edit the text of every variant (D25). *Core (3 tests) and list written; not built on Linux, not seen on the iPad, not opened in real Word*
 - [ ] **9.4** Comments: side panel; add, reply, edit, delete own; author name (D26)
 - [ ] **9.5** Tracked changes: show, accept, reject, one or all (D27)
 - [ ] **9.6** `.odt` and `.rtf` converted to `.docx` on import (D28)
@@ -28,6 +28,8 @@ None yet.
 ## Log
 
 Newest first.
+
+- **Dec 23 2026:** 9.3: `WEHeaderFooter` finds the headers and footers each section names and edits one part with only the changed blocks new; the splicing is now shared with `WENotes` (`WEBlocksReplaced`). The session's note editing became shared code for notes, headers and footers. **Headers and footers** is in the share menu (to read) and on the formatting bar as **Headers** (to edit); each opens in the footnote pop-up. Page numbers and other fields show as sealed marks and cannot be removed there. Not part of Undo. Written on Windows; **not yet built or checked on Linux**.
 
 - **Dec 23 2026:** 9.2 pop-up: tapping a note mark opens the note next to it; in reading mode it only shows it, while editing it has Cancel and Done (owner's defaults), and a tap outside does not close it. Done works out what changed and edits the note's paragraphs with the same editor as the body, so its formatting and number are kept; removing the number or a picture there is refused. Note edits are saved and recovered like the body, but are not part of Undo. **Insert** in the formatting bar adds a footnote or endnote at the cursor, making the notes part when the document has none. Known: the new mark is not superscript (its run keeps the look around it), and undoing an inserted mark leaves its empty note in the file, unused. Written on Windows; **not yet built or checked on Linux**.
 

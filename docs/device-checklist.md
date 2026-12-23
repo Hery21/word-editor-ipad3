@@ -90,6 +90,14 @@ Where a line was already seen, the date says so. Seen once is enough unless the 
 - [ ] Send to PC: LibreOffice shows the notes; the owner opens it in real Word, no repair message
 - [ ] Tapping text, links and pictures still works as before, in reading and in editing
 
+## Headers and footers (Phase 9, branch wip/phase-9 only)
+
+- [ ] Share button, **Headers and footers**: every header and footer of a document with several sections is listed with its text; tapping one shows it, read-only
+- [ ] Editing, **Headers** on the formatting bar: change a footer's words, Done; the list shows the new text; close and reopen: still there
+- [ ] A footer with a page number: the number shows as a sealed mark and deleting it is refused
+- [ ] A document with no headers: the list says so
+- [ ] Send to PC: LibreOffice shows the new header; the owner opens it in real Word, no repair message
+
 ## A week of use (Phase 6 "done when")
 
 - [ ] A week of normal use without a lost or damaged document. Note the start date here: ____

@@ -178,3 +178,15 @@ Read through, most important first:
 - [ ] The note text from `WETextBuilder textFor:` matches `WENote text` for plain notes (one character per character); otherwise the pop-up is read-only, never wrong
 
 On the iPad and in real Word (owner): the "Footnotes and endnotes" section of `docs/device-checklist.md`.
+## Plan 14: Phase 9.3 headers and footers (D25). Branch wip/phase-9. Written Dec 23 2026 on Windows, not built
+
+Automated, on Linux:
+- [ ] `make check` passes after each of the two commits. New: `src/Core/WEHeaderFooter.{h,m}`, `tests/core/WEHeaderFooterTests.m` (3 tests, `headerFooter...`), `src/UI/WEHeadersViewController.{h,m}`. Changed: `WENotes.{h,m}` (splicing moved to `WEBlocksReplaced`; the 8 `notes...` tests must still pass unchanged), `WEDocument.{h,m}`, `WEEditSession.{h,m}`, `WEReaderViewController.m`, `WEFormatting.m`
+- [ ] `WEElement` reads a `<w:pPr>` slice that uses `r:id` without declaring `xmlns:r` (the test declares it on `<w:p>`, outside the slice). If it refuses, have `WEHeaderFooterReferences` look inside `p.original` instead
+- [ ] `make wecheck` on `samples/` files with headers and footers: unchanged saves still give identical parts
+
+Read through:
+- [ ] The session section "Footnotes, endnotes, headers and footers": behaviour of notes unchanged from plan 13 (same refusals, same saving through `changePart:to:`)
+- [ ] `changeHeaderFooter:to:` writes only through `WEHeaderFooter dataWithParagraphs:`, and refuses when the part is not plain
+
+On the iPad and in real Word (owner): the "Headers and footers" section of `docs/device-checklist.md`.
