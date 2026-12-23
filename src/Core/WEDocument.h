@@ -42,7 +42,8 @@ NSArray<NSArray<NSString *> *> *WETableRows(NSData *table);
     NSDictionary *_targets, *_externals;
     NSString *_readOnlyMessage;
     NSDictionary *_overlay;
-    NSString *_mainPart;
+NSString *_mainPart;
+NSDictionary *_byType;
 }
 /// Nil with a message a person can read when the file is refused.
 + (nullable instancetype)documentWithData:(NSData *)data
@@ -59,6 +60,10 @@ NSArray<NSArray<NSString *> *> *WETableRows(NSData *table);
 - (nullable NSData *)dataForRelationship:(NSString *)relationshipId;
 /// The web address of a <w:hyperlink> start tag, or nil (a jump inside the document, say).
 - (nullable NSString *)addressOfLink:(NSData *)link;
+/// The part a relationship of this type points to, such as "footnotes"; nil when there is none.
+- (nullable NSString *)partOfType:(NSString *)type;
+/// A part's bytes, with any changes given to useParts: in place.
+- (nullable NSData *)dataOfPart:(NSString *)name;
 
 @end
 

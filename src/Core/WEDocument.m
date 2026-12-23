@@ -239,7 +239,8 @@ static NSString *ReadOnlyMessage(unsigned reasons) {
             [byType setObject:part forKey:type];
     }
     _targets = targets;
-    _externals = externals;
+_externals = externals;
+_byType = [byType copy];
     self.styles = [WEStyles stylesWithData:[self entry:[byType objectForKey:@"styles"]]
                                      theme:[self entry:[byType objectForKey:@"theme"]]];
     self.numbering =
@@ -248,6 +249,14 @@ static NSString *ReadOnlyMessage(unsigned reasons) {
 
 - (NSData *)dataForRelationship:(NSString *)relationshipId {
     return [self entry:[_targets objectForKey:relationshipId]];
+}
+
+- (NSString *)partOfType:(NSString *)type {
+    return [_byType objectForKey:type];
+}
+
+- (NSData *)dataOfPart:(NSString *)name {
+    return [self entry:name];
 }
 
 - (NSString *)addressOfLink:(NSData *)link {

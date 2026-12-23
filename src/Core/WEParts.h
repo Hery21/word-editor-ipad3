@@ -4,6 +4,7 @@
 #import <Foundation/Foundation.h>
 
 #import "RDZipArchive.h"
+#import "WENotes.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -28,6 +29,13 @@ NS_ASSUME_NONNULL_BEGIN
                  height:(double)height;
 /// The number of a bulleted or numbered list. `restart` gives a new one that counts from 1.
 - (int)listWithBullets:(BOOL)bullets restart:(BOOL)restart;
+/// A part as it is now: changed here, or as in the file.
+- (nullable NSData *)partNamed:(NSString *)name;
+/// Replaces a part, such as footnotes.xml after a note was edited.
+- (void)setData:(NSData *)data ofPart:(NSString *)name;
+/// Adds an empty footnotes or endnotes part (the two separators Word expects), with its content
+/// type and relationship. Returns its name; nil when the document already has one.
+- (nullable NSString *)addNotesPart:(WENoteKind)kind;
 
 @end
 

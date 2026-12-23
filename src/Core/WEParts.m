@@ -143,6 +143,37 @@ static NSData *Appended(NSData *xml, NSString *text) {
          part:name];
 }
 
+- (NSData *)partNamed:(NSString *)name {
+    return [self part:name];
+}
+
+- (void)setData:(NSData *)data ofPart:(NSString *)name {
+    [self set:data part:name];
+}
+
+- (NSString *)addNotesPart:(WENoteKind)kind {
+    NSString *type = WENotesPartType(kind);
+    NSString *full = [NSString stringWithFormat:@"%@/%@", @WENS_R, type];
+    for (WEElement *r in [WEElement rootOfData:[self part:[self relationshipsPart]]].children)
+        if ([[r.attributes objectForKey:@"Type"] isEqualToString:full])
+            return nil;
+    NSString *file = [type stringByAppendingString:@".xml"];
+    NSString *part = [[self folder] stringByAppendingPathComponent:file];
+    NSString *one = kind == WENoteEndnote ? @"endnote" : @"footnote";
+    NSString *xml = [NSString
+        stringWithFormat:@XMLHEAD "<w:%@ xmlns:w=\"" WENS_W "\" xmlns:r=\"" WENS_R "\">"
+                         "<w:%@ w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r>"
+                         "</w:p></w:%@><w:%@ w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r>"
+                         "<w:continuationSeparator/></w:r></w:p></w:%@></w:%@>",
+                         type, one, one, one, one, type];
+    [self set:Data(xml) part:part];
+    [self contentType:[NSString stringWithFormat:@"%@%@+xml", @WEML, type]
+              forPart:part
+            extension:nil];
+    [self relationship:type target:file external:NO];
+    return part;
+}
+
 - (NSData *)linkTo:(NSString *)address {
     NSString *identifier = [self relationship:@"hyperlink" target:address external:YES];
     return Data([NSString
