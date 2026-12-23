@@ -1,4 +1,5 @@
 #import "WEFindBar.h"
+#import "WEType.h"
 
 static const CGFloat kButtons = 280; // the count and the three buttons
 static const CGFloat kRow = 44;
@@ -30,7 +31,7 @@ static const CGFloat kRow = 44;
     _count.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
     _count.textAlignment = NSTextAlignmentCenter;
     _count.textColor = [UIColor darkGrayColor];
-    _count.font = [UIFont systemFontOfSize:14];
+    _count.font = WEBarSmallFont();
     [self addSubview:_count];
     [self addButton:@"\u25B2" at:width - 180 width:50 action:@selector(previous)];
     [self addButton:@"\u25BC" at:width - 130 width:50 action:@selector(next)];
@@ -52,6 +53,11 @@ static const CGFloat kRow = 44;
                                            at:width - 110
                                         width:80
                                        action:@selector(replaceAll)]];
+    [self textSizeChanged];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(textSizeChanged)
+                                                 name:UIContentSizeCategoryDidChangeNotification
+                                               object:nil];
     return self;
 }
 
@@ -59,7 +65,7 @@ static const CGFloat kRow = 44;
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
     button.frame = CGRectMake(x, 0, width, kRow);
     button.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
-    button.titleLabel.font = [UIFont systemFontOfSize:17];
+    button.titleLabel.font = WEBarFont();
     [button setTitle:title forState:UIControlStateNormal];
     if ([title isEqualToString:@"\u25B2"])
         button.accessibilityLabel = @"Previous match";
@@ -71,6 +77,21 @@ static const CGFloat kRow = 44;
 
 - (void)addButton:(NSString *)title at:(CGFloat)x width:(CGFloat)width action:(SEL)action {
     [self addSubview:[self buttonNamed:title at:x width:width action:action]];
+}
+
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+/// The iPad's text size changed. The search field keeps the system's own size.
+- (void)textSizeChanged {
+    NSMutableArray *views = [NSMutableArray arrayWithArray:self.subviews];
+    [views addObjectsFromArray:_replaceRow.subviews];
+    for (UIView *view in views)
+        if ([view isKindOfClass:[UIButton class]])
+            ((UIButton *)view).titleLabel.font = WEBarFont();
+    _count.font = WEBarSmallFont();
+    _replacement.font = WEBarFont();
 }
 
 - (void)setReplacing:(BOOL)replacing {

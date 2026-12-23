@@ -1,4 +1,5 @@
 #import "WEFormatting.h"
+#import "WEType.h"
 
 static const CGFloat kBarHeight = 44;
 
@@ -56,12 +57,16 @@ typedef void (^WEChoice)(void);
     x = [self add:@"Clear" to:bar at:x action:@selector(clear)];
     bar.contentSize = CGSizeMake(x + 4, kBarHeight);
     _bar = bar;
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(textSizeChanged)
+                                                 name:UIContentSizeCategoryDidChangeNotification
+                                               object:nil];
     return self;
 }
 
 - (CGFloat)add:(NSString *)title to:(UIView *)bar at:(CGFloat)x action:(SEL)action {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
-    button.titleLabel.font = [UIFont systemFontOfSize:17];
+    button.titleLabel.font = WEBarFont();
     [button setTitle:title forState:UIControlStateNormal];
     button.accessibilityLabel = Spoken(title);
     [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
@@ -71,6 +76,28 @@ typedef void (^WEChoice)(void);
     button.frame = CGRectMake(x, 0, width, kBarHeight);
     [bar addSubview:button];
     return x + width;
+}
+
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+/// The iPad's text size changed: new fonts, and button widths to match.
+- (void)textSizeChanged {
+    UIScrollView *bar = (UIScrollView *)_bar;
+    CGFloat x = 4;
+    for (UIView *view in bar.subviews) {
+        if (![view isKindOfClass:[UIButton class]])
+            continue; // the scroll indicators
+        UIButton *button = (UIButton *)view;
+        button.titleLabel.font = WEBarFont();
+        CGFloat width = MAX(38, ceil([button.currentTitle sizeWithAttributes:@{
+                                    NSFontAttributeName : button.titleLabel.font
+                                }].width) + 14);
+        button.frame = CGRectMake(x, 0, width, kBarHeight);
+        x += width;
+    }
+    bar.contentSize = CGSizeMake(x + 4, kBarHeight);
 }
 
 /// A menu of names and what each does, hung from a button.

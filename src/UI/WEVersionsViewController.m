@@ -1,4 +1,5 @@
 #import "WEVersionsViewController.h"
+#import "WEType.h"
 
 @implementation WEVersionsViewController {
     WEDocumentStore *_store;
@@ -14,6 +15,8 @@
         _versions = [store versionsOfDocument:identifier];
         self.title = @"Older versions";
         self.tableView.tableFooterView = [[UIView alloc] init];
+        self.tableView.rowHeight = UITableViewAutomaticDimension;
+        self.tableView.estimatedRowHeight = 44;
     }
     return self;
 }
@@ -39,6 +42,7 @@
         [table dequeueReusableCellWithIdentifier:@"version"]
             ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
                                       reuseIdentifier:@"version"];
+    cell.textLabel.font = WEListFont();
     cell.textLabel.text = [self nameOf:_versions[path.row]];
     return cell;
 }

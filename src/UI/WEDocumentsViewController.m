@@ -1,4 +1,5 @@
 #import "WEDocumentsViewController.h"
+#import "WEType.h"
 
 #import "WEParts.h"
 #import "WEReaderViewController.h"
@@ -31,6 +32,12 @@ static NSString *const kInbox = @"/var/mobile/Media/WordEditor/Inbox";
                                                  name:UIApplicationDidBecomeActiveNotification
                                                object:nil];
     self.tableView.tableFooterView = [[UIView alloc] init];
+    self.tableView.rowHeight = UITableViewAutomaticDimension;
+    self.tableView.estimatedRowHeight = 60;
+    [[NSNotificationCenter defaultCenter] addObserver:self.tableView
+                                             selector:@selector(reloadData)
+                                                 name:UIContentSizeCategoryDidChangeNotification
+                                               object:nil];
     self.navigationItem.rightBarButtonItem =
         [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAdd
                                                       target:self
@@ -117,6 +124,8 @@ static NSString *const kInbox = @"/var/mobile/Media/WordEditor/Inbox";
             ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
                                       reuseIdentifier:@"document"];
     WEStoredDocument *document = _documents[path.row];
+    cell.textLabel.font = WEListFont();
+    cell.detailTextLabel.font = WEListDetailFont();
     cell.textLabel.text = document.title;
     cell.detailTextLabel.text = [NSDateFormatter localizedStringFromDate:document.date
                                                                dateStyle:NSDateFormatterMediumStyle

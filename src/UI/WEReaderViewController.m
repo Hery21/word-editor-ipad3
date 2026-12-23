@@ -1,4 +1,5 @@
 #import "WEReaderViewController.h"
+#import "WEType.h"
 
 #import "WEEditSession.h"
 #import "WEFindBar.h"
@@ -31,6 +32,7 @@ static const NSUInteger kLayoutSlice = 1500;
             ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
                                       reuseIdentifier:@"heading"];
     WEHeading *heading = self.headings[path.row];
+    cell.textLabel.font = WEListFont();
     cell.textLabel.text = heading.title;
     cell.indentationLevel = heading.level;
     return cell;
@@ -574,6 +576,8 @@ static const NSUInteger kFirstBlocks = 80;
 - (void)showHeadings:(UIBarButtonItem *)button {
     WEHeadingsViewController *list = [[WEHeadingsViewController alloc] init];
     list.headings = [_session headings];
+    list.tableView.rowHeight = UITableViewAutomaticDimension;
+    list.tableView.estimatedRowHeight = 44;
     __weak typeof(self) weakSelf = self;
     list.chosen = ^(WEHeading *heading) {
         // Jump once the list is gone: the text view ignores some of what it is told before.
