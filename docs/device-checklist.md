@@ -68,6 +68,8 @@ Where a line was already seen, the date says so. Seen once is enough unless the 
 - [ ] VoiceOver (Settings, General, Accessibility): the formatting bar reads "Bold", "Italic", "Underline", "Strikethrough", "Superscript", "Subscript", not letters
 - [ ] VoiceOver on the find bar: "Previous match", "Next match"
 - [ ] Bold Text and Larger Text in Settings: the app still opens and nothing overlaps
+- [ ] Text size (Settings, Display & Brightness) at its largest and smallest, changed while the app is open: the documents, headings and versions lists and both bars change with it; the document text does not; no button is cut off
+- [ ] A long document with lists: Return and Backspace inside a list feel instant, and the numbers below stay right
 
 ## A week of use (Phase 6 "done when")
 

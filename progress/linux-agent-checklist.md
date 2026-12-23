@@ -109,3 +109,18 @@ Confirmed Dec 22 2026: the owner asked the assistant to decide. Recorded as **D1
 - [ ] Read through: `Spoken()` in `WEFormatting.m` uses `objectForKey:` and the titles match the ones passed to `add:` (B, I, U, S, x\u00B2, x\u2082)
 - [ ] `docs/device-checklist.md`: every "seen" date matches `progress/owner-checks.md` and the phase files; nothing listed there is missing
 - [ ] No Core change, so the Core tests need not be run on the iPad again
+## Plan 08: Phase 6 (6.4 list labels, 6.5 text size). Written Dec 23 2026 on Windows, not built
+
+Automated, on Linux:
+- [ ] `make check` passes. New files: `src/Core/WEListLabels.{h,m}`, `tests/core/WEListLabelsTests.m`, `src/UI/WEType.{h,m}`. If the Makefile or test runner lists files by name rather than by wildcard, add them, and say so in the commit
+- [ ] The four `listLabels...` tests run and pass (check they appear in the test output; the count goes up by 4)
+- [ ] `WEListLabels.m` is Core: manual retain and release like the rest of Core (`dealloc` releases, `NewTable` autoreleased), no UIKit
+- [ ] The test builds its `WEDocument` with `alloc init` and the setters, not from a zip. If `WEDocument` must not be made that way, change the fixture, not the class
+
+Read through:
+- [ ] `WEListLabels` relies on paragraphs never being changed in place once in a document or editor. Look for any place that changes one in place (`insertText:`, `setList:`, `splitAtIndex:` ... on a paragraph still in `_editor.paragraphs`); if there is one, the cache is wrong there
+- [ ] `WEDocument.useParts:` replaces `styles` and `numbering` with new objects (the cache forgets only when one of them is a different object). If it changes them in place, add a way to forget
+- [ ] `WETextBuilder.layoutFor:` and `WEListLabels listOf:` work out a paragraph's list the same way
+- [ ] UI: `WEType.m`, the `textSizeChanged` methods in `WEFormatting.m` and `WEFindBar.m`, and row heights in the three lists; ARC as in the rest of `src/UI`
+
+Only on the iPad (owner, in docs/device-checklist.md): larger and smaller text, the speed of Return in a long list. Core changed, so run `DEVICE_TESTS=1 ./deploy.sh` again.
