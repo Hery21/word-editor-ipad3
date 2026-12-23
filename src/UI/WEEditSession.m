@@ -1,6 +1,7 @@
 #import "WEEditSession.h"
 
 #import "WEEditor.h"
+#import "WEEditor+Comments.h"
 #import "WEParts.h"
 #import "WERecovery.h"
 #import "WESaver.h"
@@ -36,6 +37,7 @@ static NSInteger sCopiedAt;
     NSUInteger _pendingAt;
     BOOL _keptVersion;
 NSTimeInterval _lastSave;
+    NSMutableSet<NSString *> *_commentIds; // comments added or deleted here
 NSUInteger _noteEdits, _savedNoteEdits; // note changes are not in the editor's count
 WENoteKind _noteKind;                   // the note last shown
 NSString *_noteId, *_noteText;
@@ -798,6 +800,138 @@ static NSArray<WEParagraph *> *Edited(NSArray<WEParagraph *> *paragraphs, NSStri
     return nil;
 }
 
+#pragma mark - Comments (D26, D29)
+
+- (WEComments *)commentsPartNamed:(NSString **)name {
+    NSString *part = [_document partOfType:@"comments"];
+    if (name)
+        *name = part;
+    return part ? [WEComments commentsWithData:[_document dataOfPart:part]] : nil;
+}
+
+- (NSArray<WEComment *> *)comments {
+    NSArray *all = [self commentsPartNamed:NULL].comments;
+    if (!_commentIds.count)
+        return all ?: @[];
+    // Comments added or deleted here count only while the text still marks them.
+    NSSet *marked = WECommentIdsIn(_editor.paragraphs);
+    NSMutableArray *shown = [NSMutableArray array];
+    for (WEComment *comment in all)
+        if (![_commentIds containsObject:comment.identifier] ||
+            [marked containsObject:comment.identifier])
+            [shown addObject:comment];
+    return shown;
+}
+
+- (NSUInteger)blockOfComment:(NSString *)identifier {
+    NSNumber *block = [WECommentStarts(_editor.paragraphs) objectForKey:identifier];
+    return block ? block.unsignedIntegerValue : NSNotFound;
+}
+
+/// What a save writes: the changed parts, without the comments that were added or deleted here and
+/// that the text no longer marks, so that Undo and Redo never leave a mark without its comment.
+- (NSDictionary *)partsToSave {
+    NSMutableDictionary *parts = [_parts.changed mutableCopy];
+    NSString *name = nil;
+    WEComments *comments = _commentIds.count ? [self commentsPartNamed:&name] : nil;
+    if (!comments)
+        return parts;
+    NSMutableSet *gone = [_commentIds mutableCopy];
+    [gone minusSet:WECommentIdsIn(_editor.paragraphs)];
+    if (gone.count)
+        [parts setObject:[comments dataWithoutComments:gone] forKey:[_parts entryNameOfPart:name]];
+    return parts;
+}
+
+- (NSString *)addComment:(NSString *)text
+                  author:(NSString *)author
+                initials:(NSString *)initials
+              replyingTo:(NSString *)identifier {
+    WEPosition from = [self selectionStart], to = [self selectionEnd];
+    if (identifier && ![_editor placeOfComment:identifier from:&from to:&to])
+        return @"The text of that comment cannot be found.";
+    NSString *why = [_editor refusalFrom:from to:to];
+    if (why)
+        return why;
+    NSString *name = nil;
+    WEComments *comments = [self commentsPartNamed:&name];
+    if (!name && [_parts addCommentsPart]) {
+        [_document useParts:_parts.changed];
+        comments = [self commentsPartNamed:&name];
+    }
+    NSString *made = nil;
+    NSData *data = [comments dataWithNewComment:text
+                                         author:author
+                                       initials:initials
+                                           date:[NSDate date]
+                                     identifier:&made];
+    if (!data)
+        return @"The comment could not be added.";
+    [self.delegate sessionWillEdit];
+    [_view unmarkText];
+    if (!_labels)
+        _labels = [[_builder labelsFor:_editor.paragraphs] mutableCopy];
+    WEChange *change = [_editor markComment:made from:from to:to];
+    if (!change)
+        return @"The comment could not be added.";
+    [_parts setData:data ofPart:name];
+    [_document useParts:_parts.changed];
+    if (!_commentIds)
+        _commentIds = [NSMutableSet set];
+    [_commentIds addObject:made];
+    [self show:change];
+    [self changed];
+    return nil;
+}
+
+- (NSAttributedString *)textOfComment:(NSString *)identifier plain:(BOOL *)plain {
+    WEComment *comment = [[self commentsPartNamed:NULL] commentWithIdentifier:identifier];
+    if (!comment) {
+        if (plain)
+            *plain = NO;
+        return nil;
+    }
+    return [self textOfParagraphs:comment.paragraphs plain:plain];
+}
+
+- (NSString *)changeComment:(NSString *)identifier to:(NSString *)text {
+    NSString *name = nil;
+    WEComments *comments = [self commentsPartNamed:&name];
+    WEComment *comment = [comments commentWithIdentifier:identifier];
+    BOOL plain = NO;
+    if (comment)
+        [self textOfParagraphs:comment.paragraphs plain:&plain];
+    if (!comment || !plain)
+        return @"This comment cannot be changed here.";
+    if ([text isEqualToString:[comment text]])
+        return nil;
+    NSString *why = nil;
+    NSArray *paragraphs = Edited(comment.paragraphs, [comment text], text, &why);
+    if (!paragraphs)
+        return why;
+    NSData *data = [comments dataWithComment:identifier paragraphs:paragraphs];
+    if (!data)
+        return @"This comment could not be changed.";
+    [self changePart:name to:data];
+    return nil;
+}
+
+- (NSString *)removeComment:(NSString *)identifier {
+    [self.delegate sessionWillEdit];
+    [_view unmarkText];
+    if (!_labels)
+        _labels = [[_builder labelsFor:_editor.paragraphs] mutableCopy];
+    WEChange *change = [_editor unmarkComment:identifier caret:[self selectionStart]];
+    if (!change)
+        return @"This comment's place in the text cannot be changed here.";
+    if (!_commentIds)
+        _commentIds = [NSMutableSet set];
+    [_commentIds addObject:identifier];
+    [self show:change];
+    [self changed];
+    return nil;
+}
+
 #pragma mark - Copy and paste
 
 - (void)copySelection {
@@ -890,7 +1024,7 @@ static NSArray<WEParagraph *> *Edited(NSArray<WEParagraph *> *paragraphs, NSStri
 
 - (NSString *)saveCopyTo:(NSString *)path {
     NSError *error = nil;
-    if (WESaveParagraphsAndParts(_data, _editor.paragraphs, _parts.changed, path, nil,
+    if (WESaveParagraphsAndParts(_data, _editor.paragraphs, [self partsToSave], path, nil,
                                  [NSDate date], &error))
         return nil;
     return error.localizedDescription ?: @"unknown";
@@ -906,7 +1040,7 @@ NSUInteger edits = _noteEdits;
         return;
     _lastSave = CACurrentMediaTime();
     NSArray *paragraphs = [_editor.paragraphs copy]; // never changed in place, so safe to share
-    NSDictionary *parts = [_parts.changed copy];
+    NSDictionary *parts = [self partsToSave];
     NSData *data = _data;
     NSString *path = [_store pathOfDocument:_identifier];
     NSString *versions = _keptVersion ? nil : [_store versionsFolderOfDocument:_identifier];

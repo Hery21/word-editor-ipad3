@@ -4,6 +4,7 @@
 
 #import "WEDocumentStore.h"
 #import "WEFormat.h"
+#import "WEComments.h"
 #import "WEHeaderFooter.h"
 #import "WETextBuilder.h"
 #import "WETextView.h"
@@ -101,6 +102,24 @@ NS_ASSUME_NONNULL_BEGIN
 /// Gives it this text. Returns why not, or nil. Not part of Undo; saved like a note.
 - (nullable NSString *)changeHeaderFooter:(WEHeaderFooterReference *)reference
                                        to:(NSString *)text;
+
+#pragma mark - Comments (D26, D29)
+
+/// The document's comments, in file order; one deleted here is left out while it stays deleted.
+- (NSArray<WEComment *> *)comments;
+/// The block where a comment's text starts, or NSNotFound.
+- (NSUInteger)blockOfComment:(NSString *)identifier;
+/// A new comment on the selected text, or a reply: another comment on `identifier`'s text.
+/// Marking the text is one Undo step. Returns why not, or nil.
+- (nullable NSString *)addComment:(NSString *)text
+                           author:(NSString *)author
+                         initials:(NSString *)initials
+                       replyingTo:(nullable NSString *)identifier;
+- (nullable NSAttributedString *)textOfComment:(NSString *)identifier plain:(nullable BOOL *)plain;
+/// New words for a comment. Not part of Undo. Returns why not, or nil.
+- (nullable NSString *)changeComment:(NSString *)identifier to:(NSString *)text;
+/// Takes the comment's marks out of the text (one Undo step); the save then leaves it out.
+- (nullable NSString *)removeComment:(NSString *)identifier;
 
 /// Saves a copy to `path` and returns why it failed, or nil.
 - (nullable NSString *)saveCopyTo:(NSString *)path;

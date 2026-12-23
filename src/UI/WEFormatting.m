@@ -2,6 +2,7 @@
 #import "WEType.h"
 #import "WETheme.h"
 #import "WEHeadersViewController.h"
+#import "WECommentsViewController.h"
 
 static const CGFloat kBarHeight = 44;
 
@@ -57,6 +58,7 @@ typedef void (^WEChoice)(void);
     x = [self add:@"Spacing" to:bar at:x action:@selector(spacing:)];
 x = [self add:@"Insert" to:bar at:x action:@selector(insert:)];
 x = [self add:@"Headers" to:bar at:x action:@selector(headers:)];
+    x = [self add:@"Comments" to:bar at:x action:@selector(comments:)];
     x = [self add:@"Clear" to:bar at:x action:@selector(clear)];
     bar.contentSize = CGSizeMake(x + 4, kBarHeight);
     _bar = bar;
@@ -341,6 +343,18 @@ if (_session.selectionHasLink) {
         }
     }
     [self choose:names does:choices from:button];
+}
+
+/// Comments, to add, answer, change and delete (D26).
+- (void)comments:(UIView *)button {
+    WEEditSession *session = _session;
+    if (session)
+        [_presenter presentViewController:[WECommentsViewController popUpWithSession:session
+                                                                            editable:YES
+                                                                                from:button
+                                                                                jump:nil]
+                                 animated:YES
+                               completion:nil];
 }
 
 /// Headers and footers, to edit (D25).

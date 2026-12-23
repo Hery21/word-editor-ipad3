@@ -3,6 +3,7 @@
 #import "WETheme.h"
 #import "WENoteViewController.h"
 #import "WEHeadersViewController.h"
+#import "WECommentsViewController.h"
 
 #import "WEEditSession.h"
 #import "WEFindBar.h"
@@ -237,7 +238,9 @@ static const NSUInteger kFirstBlocks = 80;
                                                       action:@selector(more:)];
     edit.enabled = _loaded && !_readOnly;
     share.enabled = _loaded;
-    self.navigationItem.rightBarButtonItems = @[ edit, share, find, headings ];
+    UIBarButtonItem *comments = [self button:@"Comments" action:@selector(showComments:)];
+    comments.enabled = _loaded;
+    self.navigationItem.rightBarButtonItems = @[ edit, share, find, headings, comments ];
 }
 
 /// Editing starts where the reader is. The keyboard comes when a place is tapped: bringing it up
@@ -610,6 +613,21 @@ _textView.editable = YES;
     list.modalPresentationStyle = UIModalPresentationPopover;
     list.popoverPresentationController.barButtonItem = button;
     [self presentViewController:list animated:YES completion:nil];
+}
+
+/// The comments, to read and go to (D26); adding and changing them is from the formatting bar.
+- (void)showComments:(UIBarButtonItem *)button {
+    if (!_session)
+        return;
+    __weak typeof(self) weakSelf = self;
+    [self presentViewController:[WECommentsViewController popUpWithSession:_session
+                                                                  editable:NO
+                                                                      from:button
+                                                                      jump:^(NSUInteger block) {
+                                                                          [weakSelf goToBlock:block];
+                                                                      }]
+                       animated:YES
+                     completion:nil];
 }
 
 /// Headers and footers to read (D25); editing them is from the formatting bar.

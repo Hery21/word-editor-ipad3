@@ -1,5 +1,6 @@
 #import "WENoteViewController.h"
 #import "WETheme.h"
+#import "WEType.h"
 
 @implementation WENoteViewController {
     NSAttributedString *_text;
@@ -25,6 +26,10 @@
     _textView = [[UITextView alloc] initWithFrame:self.view.bounds];
     _textView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     _textView.attributedText = _text;
+    if (!_text.length) { // nothing to take a look from: what is typed gets the list text's
+        _textView.font = WEListFont();
+        _textView.textColor = [WETheme textColor];
+    }
     _textView.editable = _editable;
     _textView.backgroundColor = [WETheme pageColor];
     _textView.keyboardAppearance = [WETheme keyboard];
