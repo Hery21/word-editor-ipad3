@@ -79,6 +79,17 @@ Where a line was already seen, the date says so. Seen once is enough unless the 
 - [ ] Save, then open the file on the PC: its colours are exactly as before (nothing dark was written)
 - [ ] **Light** again: everything as it was
 
+## Footnotes and endnotes (Phase 9, branch wip/phase-9 only)
+
+- [ ] A document with footnotes: tapping a **[note]** mark shows the note in a pop-up; tapping beside it does nothing new; Done closes it
+- [ ] While editing: change a word in a note, Done; the title shows the dot, then saves; close and reopen: the change is there
+- [ ] Cancel, and a tap outside the pop-up: nothing changes
+- [ ] Try to delete the note's number in the pop-up: refused with a message
+- [ ] Return inside a note makes two paragraphs; both are there after reopening
+- [ ] **Insert, Footnote** in a document with none, then **Insert, Endnote**: a mark appears; tap it, type, Done
+- [ ] Send to PC: LibreOffice shows the notes; the owner opens it in real Word, no repair message
+- [ ] Tapping text, links and pictures still works as before, in reading and in editing
+
 ## A week of use (Phase 6 "done when")
 
 - [ ] A week of normal use without a lost or damaged document. Note the start date here: ____

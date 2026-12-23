@@ -11,7 +11,7 @@ Planned Dec 23 2026 (PLAN.md D22 to D28), on branch `wip/phase-9`. Dark theme wr
 In this order, smallest and safest first. Each one's code is asked for when it starts.
 
 - [~] **9.1** Dark theme, screens and document (D23). *Written on Windows; not built on Linux, not seen on the iPad*
-- [~] **9.2** Footnotes and endnotes: read and edit in a panel, insert (D24). *Core written (WENotes, 8 tests); the panel is next. Not built on Linux*
+- [~] **9.2** Footnotes and endnotes: read and edit in a panel, insert (D24). *Core and pop-up written; not built on Linux, not seen on the iPad, not opened in real Word*
 - [ ] **9.3** Headers and footers: edit the text of every variant (D25)
 - [ ] **9.4** Comments: side panel; add, reply, edit, delete own; author name (D26)
 - [ ] **9.5** Tracked changes: show, accept, reject, one or all (D27)
@@ -28,6 +28,8 @@ None yet.
 ## Log
 
 Newest first.
+
+- **Dec 23 2026:** 9.2 pop-up: tapping a note mark opens the note next to it; in reading mode it only shows it, while editing it has Cancel and Done (owner's defaults), and a tap outside does not close it. Done works out what changed and edits the note's paragraphs with the same editor as the body, so its formatting and number are kept; removing the number or a picture there is refused. Note edits are saved and recovered like the body, but are not part of Undo. **Insert** in the formatting bar adds a footnote or endnote at the cursor, making the notes part when the document has none. Known: the new mark is not superscript (its run keeps the look around it), and undoing an inserted mark leaves its empty note in the file, unused. Written on Windows; **not yet built or checked on Linux**.
 
 - **Dec 23 2026:** 9.2 Core: `WENotes` reads a footnotes or endnotes part into paragraphs and writes it back with only the changed note's bytes new (block by block when the count stays, so gaps are kept); adds a note numbered one past the highest; finds the note a reference atom points to. `WEParts` can add an empty notes part (with the separators, content type and relationship); `WEDocument` finds a part by relationship type. Endnotes are included (owner's default). Written on Windows; **not yet built or checked on Linux**.
 

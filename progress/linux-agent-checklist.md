@@ -165,3 +165,16 @@ Read through:
 - [ ] `addNotesPart:` adds no second relationship when the document already has a notes part
 
 Real Word (owner, later, with the panel): a document saved with an edited footnote, and one with a new notes part, open with no repair message. Word normally also lists the separators in `settings.xml` (`w:footnotePr`); we do not, which LibreOffice accepts. If Word complains, that is the first suspect.
+## Plan 13: Phase 9.2 pop-up and inserting notes (D24). Branch wip/phase-9. Written Dec 23 2026 on Windows, not built
+
+Automated, on Linux:
+- [ ] `make check` passes. New: `src/UI/WENoteViewController.{h,m}`. Changed: `WEEditSession.{h,m}`, `WEReaderViewController.m`, `WEFormatting.m`. No Core change, no new tests (the Core is tested in plan 12)
+
+Read through, most important first:
+- [ ] `changeNoteTo:` only ever writes through `WENotes dataWithNote:paragraphs:` and `WEParts setData:ofPart:`; a refused change leaves `_parts` untouched
+- [ ] `saveNow`: a note edit alone is saved (`_noteEdits`), and the "unsaved" dot goes only when both counts are saved
+- [ ] `insertNote:` checks the refusal before touching any part; `WEEditor insertAtom:at:` puts the reference inside a run, as it must be (as for pictures)
+- [ ] `preferNoteTap`: the text view's own taps still work (they wait for the note tap, which fails at once off a mark)
+- [ ] The note text from `WETextBuilder textFor:` matches `WENote text` for plain notes (one character per character); otherwise the pop-up is read-only, never wrong
+
+On the iPad and in real Word (owner): the "Footnotes and endnotes" section of `docs/device-checklist.md`.
