@@ -15,7 +15,7 @@ In this order, smallest and safest first. Each one's code is asked for when it s
 - [~] **9.3** Headers and footers: edit the text of every variant (D25). *Core (3 tests) and list written; not built on Linux, not seen on the iPad, not opened in real Word*
 - [~] **9.4** Comments: add, reply, edit, delete own; author name (D26, D29). *Core (8 tests) and list written; not built on Linux, not seen on the iPad, not opened in real Word*
 - [ ] **9.5** Tracked changes: show, accept, reject, one or all (D27)
-- [ ] **9.6** `.odt` and `.rtf` converted to `.docx` on import (D28)
+- [~] **9.6** `.odt` and `.rtf` converted to `.docx` on import (D28, D30 to D32). *RTF reader and .docx writer written in Core (10 tests); .odt (plan 18) and the import screens (plan 19) next; not built on Linux*
 
 Dropped: read aloud (owner, Dec 23 2026).
 
@@ -28,6 +28,8 @@ None yet.
 ## Log
 
 Newest first.
+
+- **Dec 23 2026:** 9.6 part 1, Core only. The owner approved the comments pop-up in place of a side panel, asked for a warning after each conversion and for the original to be kept (D30, D31). `WERTFScan` reads RTF in plain C: groups and destinations, code pages and `\u` with its fallback, `\bin` and hex pictures (PNG and JPEG), tables with merged cells split, footnotes and endnotes, HYPERLINK fields, the first header and footer, list labels as text. `WEImport` holds what was read and counts what was left out; `WEDocxWriter` writes it from `WEBlankDocument` through `WEParts` (pictures, lists, notes), adding headings 4 to 6 and a header and footer part. The scanner was compiled and run in Copilot's sandbox with gcc (20 event checks, 20,000 fuzzed files under AddressSanitizer); the Objective-C was **not compiled anywhere yet**.
 
 - **Dec 23 2026:** 9.4 list and replies. Replies are separate comments on the same text (D29, owner). **Comments** on the reading bar lists them; tapping one goes to its text. **Comments** on the formatting bar adds one on the selected text (+), and tapping one offers Reply, and Change or Delete for your own; your name and initials are asked once. Comments are in a pop-up list like the headers, not a side panel: the screen has no room for a panel beside the text on this iPad without a new layout. Marking and deleting are Undo steps; a save leaves out comments added or deleted here that the text no longer marks. Written on Windows; **not yet built or checked on Linux**.
 

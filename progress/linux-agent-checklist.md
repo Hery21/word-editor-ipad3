@@ -216,3 +216,19 @@ Read through, most important first:
 - [ ] The reading bar now has five buttons; `sessionChanged` counts five only while editing, where the bar is unchanged
 
 On the iPad and in real Word (owner): the "Comments" section of `docs/device-checklist.md`.
+## Plan 17: Phase 9.6 part 1, RTF reader and .docx writer (D30 to D32). Branch wip/phase-9. Written Dec 23 2026 on Windows, not built
+
+What was checked before: `WERTFScan.m` alone, as C, in Copilot's sandbox (gcc 13, `-Wall -Wextra -Werror`): 20 event checks and 20,000 random files under AddressSanitizer and UBSan. Nothing in Objective-C was compiled.
+
+Automated, on Linux:
+- [ ] `make check` passes. New: `src/Core/WERTFScan.{h,m}`, `WEImport.{h,m}`, `WEDocxWriter.{h,m}`, `WERTFReader.{h,m}`, `tests/core/WEImportTests.m` (10 tests, `import...`). No existing file changed
+- [ ] `tests/Makefile` picks the new Core files up by wildcard; if not, add them
+- [ ] `make format` reflows the one-line `case` labels in `WERTFScan.m`; the code-page and word tables sit inside `clang-format off`. Commit the formatting with any fix
+- [ ] Assumptions to confirm: `WENoteReferenceAtom` gives only the reference element, to go inside a `<w:r>`; `WEPackageCheck` accepts relationship ids that are not `rIdN` (`rIdWEHeader1`); `WETableRows` takes the `<w:tbl>` bytes alone
+- [ ] Core rules: no blocks, literals or subscripts; ivars in `@interface`. `WEDocxBuilder` and `WERTFBuilder` use `@public` ivars from C functions: fine under ARC and without it?
+
+By hand, on Linux:
+- [ ] Write the .docx of each fixture in `WEImportTests.m` to a file and run `soffice --headless --convert-to pdf` on it: it opens and looks right
+- [ ] A real .rtf from Word or LibreOffice (`samples/`, not committed): convert it the same way and compare with the original
+
+Real Word, later with plan 19: a converted file opens with no repair message.
