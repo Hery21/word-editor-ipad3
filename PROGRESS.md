@@ -6,6 +6,7 @@
 
 - **Current phase:** 6, [progress/phase-6.md](progress/phase-6.md), on branch `wip/phase-5` (holds all earlier work)
 - **Phases 1 to 4:** built; some checks wait for the owner
+- **Phase 9** goes on in [progress/phase-9.md](progress/phase-9.md), on branch `wip/phase-9` (D22). Phase 6's week of use is postponed: the owner will not use the app this month
 
 **Things only the owner can check:** [progress/owner-checks.md](progress/owner-checks.md)
 
@@ -22,7 +23,7 @@
 | 6. Hardening, **version 1.0** | Started; device checklist written | 1 of 7 | [phase-6](progress/phase-6.md) |
 | 7. Pages and PDF | Not started | 0 of 4 | [phase-7](progress/phase-7.md) |
 | 8. Tables | Not started | 0 of 3 | [phase-8](progress/phase-8.md) |
-| 9. Optional extras | Only if wanted | - | [phase-9](progress/phase-9.md) |
+| 9. Optional extras | Planned (D22 to D28), on `wip/phase-9`; dark theme written | 0 of 6 | [phase-9](progress/phase-9.md) |
 
 ## How to keep this up to date
 

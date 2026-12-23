@@ -140,3 +140,15 @@ Read through:
 - [ ] `docs/handoff.md`: every command, path and file name it gives exists in the repo (`deploy.sh`, `push-doc.sh`, `pull-docs.sh`, `tools/mutate.py`, `tests/build/wecheck`, the files in `/var/mobile/Media/WordEditor/`). Fix the handoff, not the code, where they differ
 
 On the iPad (owner): the one-hour session in `docs/device-checklist.md`; then compare `memory.txt` with the 200 MB target and record it in `progress/phase-6.md`.
+## Plan 11: Phase 9 decisions and dark theme (D22, D23). Branch wip/phase-9. Written Dec 23 2026 on Windows, not built
+
+Automated, on Linux:
+- [ ] `make check` passes. New: `src/UI/WETheme.{h,m}`. Changed: `WETextBuilder.m`, `WEReaderViewController.m`, `WEDocumentsViewController.m`, `WEVersionsViewController.m`, `WEFormatting.m`, `WEFindBar.m`, `WEAppDelegate.m`. No Core change
+- [ ] `[UINavigationBar appearance].barStyle` and `[UITableView appearance].backgroundColor` compile with `-Werror` on the iOS 9.3 SDK
+
+Read through, most important first:
+- [ ] **The file never gets a dark colour.** Nothing in `src/UI` or `src/Core` reads `NSForegroundColorAttributeName` or `NSBackgroundColorAttributeName` back from the text view into paragraphs (copy and paste inside the app, typing attributes, the text map). `grep -rn "ForegroundColor\|BackgroundColor" src/` and check each use is display only
+- [ ] Light theme looks exactly as before: `MakeAttributes` adds no text colour when light; table text is black on white as before
+- [ ] Every remaining fixed colour in `src/UI` (`grep -rn "Color\]\|colorWithWhite" src/UI`) is either intended in both themes (the orange find highlight) or now comes from `WETheme`
+
+Only on the iPad (owner): the "Dark theme" section of `docs/device-checklist.md`. Known and accepted: action sheets and alerts stay light (iOS 9), and the arrow of the headings popover stays white.

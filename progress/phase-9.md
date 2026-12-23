@@ -4,20 +4,29 @@ Details: `PLAN.md`, section 8, Phase 9. Overview: [PROGRESS.md](../PROGRESS.md).
 
 ## Where it stands
 
-Not planned yet. Each item is planned on its own, and only if the owner wants it after version 1.0.
+Planned Dec 23 2026 (PLAN.md D22 to D28), on branch `wip/phase-9`. Dark theme written. Next: footnotes, then the others in the order below. Version 1.0 stays on `wip/phase-5`.
 
-## Candidates
+## Tasks
 
-- Comments
-- Tracked changes
-- Editing headers and footers
-- Footnotes
-- `.odt` or `.rtf` import
-- Read aloud
-- Dark theme
+In this order, smallest and safest first. Each one's code is asked for when it starts.
+
+- [~] **9.1** Dark theme, screens and document (D23). *Written on Windows; not built on Linux, not seen on the iPad*
+- [ ] **9.2** Footnotes: read and edit in a panel, insert (D24)
+- [ ] **9.3** Headers and footers: edit the text of every variant (D25)
+- [ ] **9.4** Comments: side panel; add, reply, edit, delete own; author name (D26)
+- [ ] **9.5** Tracked changes: show, accept, reject, one or all (D27)
+- [ ] **9.6** `.odt` and `.rtf` converted to `.docx` on import (D28)
+
+Dropped: read aloud (owner, Dec 23 2026).
 
 ## Ideas added along the way
 
 New ideas go here, so earlier phases do not grow.
 
 None yet.
+
+## Log
+
+Newest first.
+
+- **Dec 23 2026:** Planned with the owner: read aloud dropped, the rest on defaults; the dark theme covers the document too. 9.1 written: `WETheme`, used by the text builder, reader, documents, versions, headings, both bars and the keyboards. Written on Windows; **not yet built or checked on Linux**.

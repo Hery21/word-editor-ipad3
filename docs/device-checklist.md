@@ -71,6 +71,14 @@ Where a line was already seen, the date says so. Seen once is enough unless the 
 - [ ] Text size (Settings, Display & Brightness) at its largest and smallest, changed while the app is open: the documents, headings and versions lists and both bars change with it; the document text does not; no button is cut off
 - [ ] A long document with lists: Return and Backspace inside a list feel instant, and the numbers below stay right
 
+## Dark theme (Phase 9, branch wip/phase-9 only)
+
+- [ ] **Dark** on the Documents screen: the list and bar go dark; the button now says **Light**; it stays so after closing the app
+- [ ] A document opened afterwards: dark page, light text; coloured text still readable and still its colour; highlights readable; table, locked text and notes readable
+- [ ] Edit in dark: the keyboard is dark; typed text is light; formatting bar and find bar dark
+- [ ] Save, then open the file on the PC: its colours are exactly as before (nothing dark was written)
+- [ ] **Light** again: everything as it was
+
 ## A week of use (Phase 6 "done when")
 
 - [ ] A week of normal use without a lost or damaged document. Note the start date here: ____

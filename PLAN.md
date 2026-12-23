@@ -130,6 +130,13 @@ Change one only with a new entry that says why.
 | D19 | After the first screens show, the rest of the text is laid out in small slices while the finger is off the screen | With lazy layout alone, jumps to headings and matches landed on guessed positions, and scrolling had to lay text out as it went |
 | D20 | While editing, the paragraphs are the truth and the screen mirrors them; undo works on paragraphs. Replaces D10's text-storage undo and D15 | The saver needs paragraphs anyway, undo then brings back original bytes, and it can all be tested on the PC |
 | D21 | Every change is also written at once to a small recovery file, applied to the document the next time it is opened. Adds to D9 | A save takes over a second, and closing the app cut it off. The recovery holds only what differs, and is applied only to the exact file it was made against |
+| D22 | Phase 9 is built on its own branch, `wip/phase-9`, started from `wip/phase-5`. Version 1.0 stays on `wip/phase-5` | The week of use that closes Phase 6 is postponed: the owner will not use the app this month (Dec 23 2026). Phase 9 work should not change what that week tests |
+| D23 | Dark theme for the screens **and** the document. The document's colours are made readable on screen only, never in the file. A button on the Documents screen; documents opened afterwards take it | iOS 9 has no dark mode of its own. Like D11 for fonts: only the display changes |
+| D24 | Footnotes: tap the mark to read and edit the note in a panel; new footnotes can be inserted | Uses the paragraph code in another part (`footnotes.xml`) |
+| D25 | Headers and footers: edit the text of the ones there, every variant (first page, odd and even). Adding new ones later | Editing is splicing in another part; adding one changes section settings |
+| D26 | Comments: shown in a side panel; add, reply, edit and delete your own. The author name is set once in the app | Comment ranges are already kept as markers (section 6.3) |
+| D27 | Tracked changes: shown in colour, accepted or rejected one at a time or all. The owner's own edits are not tracked | Accepting and rejecting is the most dangerous change to a file in Phase 9; tracking our own edits would be more again |
+| D28 | `.odt` and `.rtf` are converted to a `.docx` copy when imported (text, styles, lists, pictures); the original is not kept. Changes D12 for these two | The owner asked for it. Read aloud was dropped (Dec 23 2026) |
 
 ---
 
