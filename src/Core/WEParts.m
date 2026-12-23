@@ -174,6 +174,11 @@ static NSData *Appended(NSData *xml, NSString *text) {
     return part;
 }
 
+- (NSString *)entryNameOfPart:(NSString *)name {
+    NSString *entry = WEPackageEntryName(_archive, name);
+    return entry ? entry : name;
+}
+
 - (NSString *)addCommentsPart {
     NSString *full = [NSString stringWithFormat:@"%@/comments", @WENS_R];
     for (WEElement *r in [WEElement rootOfData:[self part:[self relationshipsPart]]].children)

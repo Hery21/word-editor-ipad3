@@ -14,6 +14,10 @@ NS_ASSUME_NONNULL_BEGIN
 /// Takes every marker and reference of the comment out of the body. nil when there are none.
 - (nullable WEChange *)unmarkComment:(NSString *)identifier caret:(WEPosition)caret;
 
+/// Where a comment's marked text starts and ends, for a reply on the same text (D29). NO when
+/// either marker is missing or in a locked paragraph.
+- (BOOL)placeOfComment:(NSString *)identifier from:(WEPosition *)from to:(WEPosition *)to;
+
 @end
 
 NS_ASSUME_NONNULL_END

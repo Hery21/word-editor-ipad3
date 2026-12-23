@@ -39,6 +39,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// Adds an empty comments part with its content type and relationship. Returns its name; nil
 /// when the document already has one.
 - (nullable NSString *)addCommentsPart;
+/// The name the file's zip uses for a part (part names ignore case), or `name` for a new one.
+- (NSString *)entryNameOfPart:(NSString *)name;
 
 @end
 

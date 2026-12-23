@@ -130,6 +130,16 @@ static NSData *Replaced(NSData *data, NSRange range, NSData *bytes) {
     return Replaced(_data, NSMakeRange(end, 0), Data(xml));
 }
 
+- (NSData *)dataWithoutComments:(NSSet<NSString *> *)identifiers {
+    NSMutableData *out = [NSMutableData dataWithData:_data];
+    for (NSUInteger i = _comments.count; i > 0; i--) { // from the end, so earlier ranges hold
+        WEComment *comment = [_comments objectAtIndex:i - 1];
+        if ([identifiers containsObject:comment.identifier])
+            [out replaceBytesInRange:comment.range withBytes:NULL length:0];
+    }
+    return [out isEqualToData:_data] ? _data : out;
+}
+
 - (NSData *)dataWithoutComment:(NSString *)identifier {
     WEComment *comment = [self commentWithIdentifier:identifier];
     return comment ? Replaced(_data, comment.range, [NSData data]) : nil;
@@ -138,6 +148,9 @@ static NSData *Replaced(NSData *data, NSRange range, NSData *bytes) {
 @end
 
 NSString *WECommentIdOf(NSData *bytes) {
+    NSData *mark = Data(@"w:comment");
+    if ([bytes rangeOfData:mark options:0 range:NSMakeRange(0, bytes.length)].location == NSNotFound)
+        return nil; // most markers and atoms are not comments: no need to read them
     WEElement *element = [WEElement rootOfData:bytes];
     NSString *name = element.name;
     if (![name isEqualToString:@"w:commentRangeStart"] &&
@@ -166,4 +179,20 @@ NSDictionary<NSString *, NSNumber *> *WECommentStarts(NSArray<WEParagraph *> *pa
 
 NSData *WECommentReferenceAtom(NSString *identifier) {
     return Data([NSString stringWithFormat:@"<w:commentReference w:id=\"%@\"/>", identifier]);
+}
+NSSet<NSString *> *WECommentIdsIn(NSArray<WEParagraph *> *paragraphs) {
+    NSMutableSet *identifiers = [NSMutableSet set];
+    for (WEParagraph *p in paragraphs) {
+        for (WEObject *marker in p.markers) {
+            NSString *identifier = WECommentIdOf(marker.bytes);
+            if (identifier)
+                [identifiers addObject:identifier];
+        }
+        for (WEObject *atom in p.atoms) {
+            NSString *identifier = WECommentIdOf(atom.bytes);
+            if (identifier)
+                [identifiers addObject:identifier];
+        }
+    }
+    return identifiers;
 }

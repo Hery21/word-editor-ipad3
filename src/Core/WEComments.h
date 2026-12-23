@@ -48,6 +48,8 @@ NS_ASSUME_NONNULL_BEGIN
                              identifier:(NSString *_Nullable *_Nullable)identifier;
 /// The part without that comment; nil when it is not there.
 - (nullable NSData *)dataWithoutComment:(NSString *)identifier;
+/// The part without any of these comments (those the text no longer marks); the same bytes for none.
+- (NSData *)dataWithoutComments:(NSSet<NSString *> *)identifiers;
 @end
 
 /// The comment a marker or reference belongs to (commentRangeStart, commentRangeEnd,
@@ -55,6 +57,8 @@ NS_ASSUME_NONNULL_BEGIN
 NSString *_Nullable WECommentIdOf(NSData *bytes);
 /// The block where each comment's range starts, by comment id.
 NSDictionary<NSString *, NSNumber *> *WECommentStarts(NSArray<WEParagraph *> *paragraphs);
+/// The comments the paragraphs mark, by id (markers and references; locked paragraphs not read).
+NSSet<NSString *> *WECommentIdsIn(NSArray<WEParagraph *> *paragraphs);
 /// The bytes of a reference to a comment, to go inside a run as an atom.
 NSData *WECommentReferenceAtom(NSString *identifier);
 

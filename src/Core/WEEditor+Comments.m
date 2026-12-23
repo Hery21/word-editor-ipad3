@@ -61,6 +61,32 @@ static void AddMarker(WEParagraph *p, WEObject *marker, BOOL before) {
                 joining:NO];
 }
 
+- (BOOL)placeOfComment:(NSString *)identifier from:(WEPosition *)from to:(WEPosition *)to {
+    NSData *start = [@"commentRangeStart" dataUsingEncoding:NSUTF8StringEncoding];
+    BOOL started = NO, ended = NO;
+    NSArray *paragraphs = self.paragraphs;
+    for (NSUInteger i = 0; i < paragraphs.count; i++) {
+        WEParagraph *p = [paragraphs objectAtIndex:i];
+        if (p.lock)
+            continue;
+        for (WEObject *marker in p.markers) {
+            if (![WECommentIdOf(marker.bytes) isEqualToString:identifier])
+                continue;
+            NSData *bytes = marker.bytes;
+            BOOL isStart = [bytes rangeOfData:start options:0 range:NSMakeRange(0, bytes.length)]
+                               .location != NSNotFound;
+            if (isStart && !started) {
+                *from = WEAt(i, marker.index);
+                started = YES;
+            } else if (!isStart && !ended) {
+                *to = WEAt(i, marker.index);
+                ended = YES;
+            }
+        }
+    }
+    return started && ended;
+}
+
 - (WEChange *)unmarkComment:(NSString *)identifier caret:(WEPosition)caret {
     NSArray *paragraphs = self.paragraphs;
     NSMutableDictionary *changed = [NSMutableDictionary dictionary];
