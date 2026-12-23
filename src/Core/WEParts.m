@@ -174,6 +174,20 @@ static NSData *Appended(NSData *xml, NSString *text) {
     return part;
 }
 
+- (NSString *)addCommentsPart {
+    NSString *full = [NSString stringWithFormat:@"%@/comments", @WENS_R];
+    for (WEElement *r in [WEElement rootOfData:[self part:[self relationshipsPart]]].children)
+        if ([[r.attributes objectForKey:@"Type"] isEqualToString:full])
+            return nil;
+    NSString *part = [[self folder] stringByAppendingPathComponent:@"comments.xml"];
+    [self set:Data(@XMLHEAD "<w:comments xmlns:w=\"" WENS_W "\" xmlns:r=\"" WENS_R "\">"
+                            "</w:comments>")
+         part:part];
+    [self contentType:@WEML "comments+xml" forPart:part extension:nil];
+    [self relationship:@"comments" target:@"comments.xml" external:NO];
+    return part;
+}
+
 - (NSData *)linkTo:(NSString *)address {
     NSString *identifier = [self relationship:@"hyperlink" target:address external:YES];
     return Data([NSString

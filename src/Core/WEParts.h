@@ -36,6 +36,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// Adds an empty footnotes or endnotes part (the two separators Word expects), with its content
 /// type and relationship. Returns its name; nil when the document already has one.
 - (nullable NSString *)addNotesPart:(WENoteKind)kind;
+/// Adds an empty comments part with its content type and relationship. Returns its name; nil
+/// when the document already has one.
+- (nullable NSString *)addCommentsPart;
 
 @end
 
